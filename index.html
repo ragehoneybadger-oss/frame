@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>FrameKit · YouTube Tools &amp; Pin Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#fff; --soft:#f0f2f5; --border:#e3e6eb; --text:#101828; --muted:#667085;
+  --accent:#e60023; --accent-hover:#b8001c; --accent-soft:#fff0f2; --ok:#067647;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12);
+  --check:#e6e8ec;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0e12; --surface:#15181e; --soft:#1e222a; --border:#2a2f39; --text:#eef0f4; --muted:#98a1b1;
+    --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89;
+    --shadow:0 1px 2px rgba(0,0,0,.4); --check:#20242c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0e12; --surface:#15181e; --soft:#1e222a; --border:#2a2f39; --text:#eef0f4; --muted:#98a1b1;
+  --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89;
+  --shadow:0 1px 2px rgba(0,0,0,.4); --check:#20242c;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.bar{max-width:1180px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.02em;margin-right:auto}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:999px}
+.tabs button{border:0;background:none;border-radius:999px;padding:7px 16px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:7px;align-items:center;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+main{max-width:1180px;margin:auto;padding:24px 16px 64px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:15px;margin:0 0 14px;letter-spacing:-.01em}
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.field{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 13px;outline:none;min-width:0}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.field{resize:vertical;min-height:84px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:9px 14px;font-weight:600;cursor:pointer;text-decoration:none;color:var(--text);white-space:nowrap;transition:background .15s,transform .05s}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--accent-hover)}
+.btn.dark{background:var(--text);border-color:var(--text);color:var(--surface)}
+.btn.dark:hover:not(:disabled){background:var(--text);opacity:.88}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:10px}
+.btn.icon{padding:0;width:42px;height:42px;flex:none}
+.label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:7px}
+.muted{color:var(--muted);font-size:12.5px}
+.err{color:var(--accent)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:block;padding:7px 12px;border:1px solid var(--border);border-radius:999px;font-weight:500;font-size:12.5px}
+.chips input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+
+.hero{max-width:760px;margin:0 auto 22px;text-align:center}
+.hero h1{font-size:clamp(22px,4vw,30px);letter-spacing:-.03em;margin:4px 0 16px}
+.hero form{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);padding:8px;border-radius:18px;box-shadow:var(--shadow)}
+.hero .field{border-color:transparent;font-size:15px}
+.status{min-height:22px;margin-top:8px}
+
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:340px;padding:18px;border-radius:14px;
+  background:var(--surface) repeating-conic-gradient(var(--check) 0 25%,transparent 0 50%) 0 0/20px 20px;border:1px solid var(--border)}
+.stage canvas{display:block;max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:8px;box-shadow:0 12px 36px -10px rgba(0,0,0,.35)}
+.pill{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.thumb{border:2px solid var(--border);background:var(--soft);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;text-align:left}
+.thumb[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.thumb:disabled{cursor:default;opacity:.55}
+.thumb .pic{aspect-ratio:16/9;display:grid;place-items:center;background:#0b0b0d;color:#aaa;font-size:12px}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb .cap{display:block;padding:6px 9px;font-size:12px;font-weight:600}
+.thumb .cap small{display:block;color:var(--muted);font-weight:500}
+.url{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--soft);border-radius:12px;padding:11px 12px;font:12px ui-monospace,Menlo,Consolas,monospace}
+.desc{background:var(--soft);border-radius:12px;padding:12px 14px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.drop{cursor:pointer;background:var(--surface);border:2px dashed var(--border);border-radius:18px;padding:32px 24px;text-align:center;max-width:380px}
+.drop:hover{border-color:var(--accent)}
+.drop strong{display:block;font-size:17px;margin-bottom:4px}
+.dragging .stage.pin{border:2px dashed var(--accent)}
+.control{border-top:1px solid var(--border);padding-top:16px;margin-top:16px}
+.control:first-of-type{border:0;padding:0;margin:0}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.swatch{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{border:2px solid var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=color]{width:38px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+dialog{border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);padding:16px;width:min(720px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.cropbox{height:min(60vh,460px);background:#000;border-radius:10px;overflow:hidden}
+.cropbox img{display:block;max-width:100%}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#101828;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:.22s;z-index:50;max-width:92vw;text-align:center}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@media (max-width:620px){
+  .brand span:last-child{display:none}
+  .tabs button{padding:7px 11px;font-size:12.5px}
+  .tabs svg,.clear-text{display:none}
+  .hero form{flex-direction:column}
+  .card{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<svg hidden>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M4 7h16M4 17h16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+</svg>
+
+<header>
+  <div class="bar">
+    <div class="brand"><span class="logo"><svg class="i"><use href="#i-frame"/></svg></span><span>FrameKit</span></div>
+    <nav class="tabs" role="tablist" aria-label="Workspace">
+      <button id="tab-youtube" role="tab" aria-controls="view-youtube" data-view="youtube"><svg class="i"><use href="#i-play"/></svg>YouTube</button>
+      <button id="tab-pin" role="tab" aria-controls="view-pin" data-view="pin"><svg class="i"><use href="#i-frame"/></svg>Pin Studio</button>
+    </nav>
+    <button class="btn sm" id="themeBtn" title="Toggle light or dark theme" aria-label="Toggle theme"><svg class="i"><use href="#i-theme"/></svg></button>
+    <button class="btn sm" id="clearAll" title="Clear everything"><svg class="i"><use href="#i-reset"/></svg><span class="clear-text">Clear all</span></button>
+  </div>
+</header>
+
+<main>
+<!-- ================= YOUTUBE WORKSPACE ================= -->
+<section id="view-youtube" role="tabpanel" aria-labelledby="tab-youtube">
+  <div class="hero">
+    <h1>Video info, thumbnails and sharing in one place</h1>
+    <form id="ytForm">
+      <input id="ytInput" class="field grow" placeholder="Paste a YouTube link, Shorts link or video ID" autocomplete="off" spellcheck="false" aria-label="YouTube link or video ID">
+      <button class="btn primary" id="ytGo">Get video</button>
+    </form>
+    <div class="status muted" id="ytStatus" role="status"></div>
+  </div>
+
+  <div class="cols">
+    <div class="stack" id="ytLeft">
+      <div class="card" id="thumbCard" hidden>
+        <h2>Thumbnail studio</h2>
+        <div class="stage"><canvas id="ytCanvas" aria-label="Framed thumbnail preview"></canvas><span class="pill" id="ytBadge"></span></div>
+        <div class="label" style="margin-top:14px">Format</div>
+        <div class="chips" id="ytFormats">
+          <label><input type="radio" name="ytf" value="1:1-white" checked><span>1:1 White</span></label>
+          <label><input type="radio" name="ytf" value="1:1-blur"><span>1:1 Blur</span></label>
+          <label><input type="radio" name="ytf" value="2:3-white"><span>2:3 White</span></label>
+          <label><input type="radio" name="ytf" value="2:3-blur"><span>2:3 Blur</span></label>
+          <label><input type="radio" name="ytf" value="original"><span>Original</span></label>
+        </div>
+        <div class="row wrap" style="margin-top:14px">
+          <button class="btn primary" id="ytDownload"><svg class="i"><use href="#i-down"/></svg>Download</button>
+          <button class="btn" id="ytCopyImg"><svg class="i"><use href="#i-copy"/></svg>Copy image</button>
+          <button class="btn" id="ytCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
+          <button class="btn" id="ytUncrop" hidden>Undo crop</button>
+          <button class="btn" id="ytToPin"><svg class="i"><use href="#i-frame"/></svg>Edit in Pin Studio</button>
+          <a class="btn" href="https://www.pinterest.com/pin-creation-tool" target="_blank" rel="noopener noreferrer">Pinterest ↗</a>
+        </div>
+      </div>
+
+      <div class="card" id="galleryCard" hidden>
+        <div class="label"><span>All thumbnails</span><label class="muted"><input type="checkbox" id="trimToggle" checked> Trim black bars</label></div>
+        <div class="gallery" id="gallery"></div>
+        <div class="row" style="margin-top:12px">
+          <div class="url" id="thumbUrl"></div>
+          <button class="btn icon" id="copyUrl" title="Copy image URL" aria-label="Copy image URL"><svg class="i"><use href="#i-copy"/></svg></button>
+          <a class="btn icon" id="openUrl" target="_blank" rel="noopener noreferrer" title="Open original image" aria-label="Open original image"><svg class="i"><use href="#i-open"/></svg></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack" id="ytRight">
+      <div class="card" id="infoCard" hidden>
+        <h2>Video details</h2>
+        <div class="label"><label for="vTitle">Title</label>
+          <span class="row"><button class="btn sm" id="trTitle">Translate</button><button class="btn sm" data-copy="vTitle">Copy</button></span></div>
+        <textarea id="vTitle" class="field" readonly style="min-height:64px"></textarea>
+        <div class="label" style="margin-top:14px"><span>Description</span>
+          <span class="row"><button class="btn sm" id="trDesc">Translate</button><button class="btn sm" data-copy="vDesc">Copy</button></span></div>
+        <div class="desc" id="vDesc"></div>
+      </div>
+
+      <div class="card" id="shareCard">
+        <h2>Share to 𝕏</h2>
+        <div class="label"><label for="xUrl">Video URL</label><button class="btn sm" data-copy="xUrl">Copy</button></div>
+        <input id="xUrl" class="field" placeholder="https://youtu.be/…" autocomplete="off">
+        <div class="label" style="margin-top:12px"><label for="xText">Post text</label><button class="btn sm" data-copy="xText">Copy</button></div>
+        <textarea id="xText" class="field" placeholder="Video title or caption"></textarea>
+        <div class="row wrap" style="justify-content:space-between;margin:8px 0 12px">
+          <label class="muted"><input type="checkbox" id="xVia" checked> Add “via @YouTube”</label>
+          <span class="muted" id="xCount"></span>
+        </div>
+        <div class="two">
+          <button class="btn" id="xCopy">Copy share link</button>
+          <button class="btn dark" id="xShare">Share on 𝕏</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PIN STUDIO ================= -->
+<section id="view-pin" role="tabpanel" aria-labelledby="tab-pin" hidden>
+  <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  <div class="cols">
+    <div class="stack">
+      <div class="card">
+        <form class="row" id="urlForm">
+          <input id="pinUrl" class="field grow" placeholder="Paste an image or image address" autocomplete="off" spellcheck="false" aria-label="Image address">
+          <button class="btn primary" id="urlLoad">Load</button>
+        </form>
+        <div class="muted" id="pinStatus" role="status" style="margin-top:6px"></div>
+      </div>
+      <div class="stage pin" style="min-height:460px">
+        <div class="drop" id="drop" role="button" tabindex="0">
+          <strong>Drop an image here</strong>
+          <span class="muted">or click to browse, or press Ctrl/⌘+V.<br>Your whole image is kept. Padding fills the frame.</span>
+        </div>
+        <canvas id="pinCanvas" hidden aria-label="Pin preview"></canvas>
+        <span class="pill" id="pinBadge" hidden></span>
+      </div>
+      <div class="row wrap" id="pinTools" hidden>
+        <button class="btn" id="pinReplace">Replace image</button>
+        <button class="btn" id="pinCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
+        <button class="btn" id="pinUncrop" hidden>Undo crop</button>
+      </div>
+    </div>
+
+    <aside class="card">
+      <div class="control"><div class="label">Aspect ratio</div>
+        <div class="chips">
+          <label><input type="radio" name="ratio" value="1:1" checked><span>1:1</span></label>
+          <label><input type="radio" name="ratio" value="2:3"><span>2:3 Pin</span></label>
+          <label><input type="radio" name="ratio" value="4:5"><span>4:5</span></label>
+          <label><input type="radio" name="ratio" value="9:16"><span>9:16</span></label>
+          <label><input type="radio" name="ratio" value="16:9"><span>16:9</span></label>
+        </div></div>
+      <div class="control"><div class="label">Fit</div>
+        <div class="chips">
+          <label><input type="radio" name="fit" value="contain" checked><span>Fit inside</span></label>
+          <label><input type="radio" name="fit" value="width"><span>Top &amp; bottom margin only</span></label>
+        </div></div>
+      <div class="control"><div class="label"><label for="inset">Margin</label><span class="pill" id="insetOut">0%</span></div>
+        <input type="range" id="inset" min="0" max="20" value="0"></div>
+      <div class="control"><div class="label">Background</div>
+        <div class="row wrap">
+          <button class="swatch" data-bg="#ffffff" style="background:#fff" title="White" aria-label="White"></button>
+          <button class="swatch" data-bg="#faf9f6" style="background:#faf9f6" title="Off-white" aria-label="Off-white"></button>
+          <button class="swatch" data-bg="#f1f5f9" style="background:#f1f5f9" title="Soft slate" aria-label="Soft slate"></button>
+          <button class="swatch" data-bg="#000000" style="background:#000" title="Black" aria-label="Black"></button>
+          <input type="color" id="bgColor" value="#ffffff" title="Custom colour" aria-label="Custom colour">
+          <button class="btn sm" data-bg="blur">Blurred image</button>
+        </div></div>
+      <div class="control two">
+        <label><span class="label">Resolution</span><select id="res" class="field">
+          <option value="original">Original</option><option value="1000">1000 px wide</option><option value="2000">2000 px wide</option></select></label>
+        <label><span class="label">Format</span><select id="fmt" class="field">
+          <option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label>
+      </div>
+      <div class="control stack" style="gap:8px">
+        <button class="btn primary" id="pinDownload" disabled><svg class="i"><use href="#i-down"/></svg>Download pin</button>
+        <div class="two"><button class="btn" id="pinCopy" disabled>Copy image</button><button class="btn" id="pinReset">Reset</button></div>
+        <a class="btn" href="https://www.pinterest.com/pin-creation-tool" target="_blank" rel="noopener noreferrer">Open Pinterest ↗</a>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<dialog id="cropDialog" aria-label="Crop image">
+  <div class="label">Crop image</div>
+  <div class="cropbox"><img id="cropImg" alt=""></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="cropCancel">Cancel</button><button class="btn primary" id="cropApply">Apply crop</button>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+'use strict';
+/* =============================================================
+   CONFIG
+   This key is visible to anyone who can open the page. In Google Cloud,
+   restrict it to your site (HTTP referrer) and to YouTube Data API v3.
+   ============================================================= */
+const API_KEY = 'AIzaSyDs-o3KOi5UiOtxINGyPqp_3LAngkJLcW0';
+const MAX_SIDE = 8192, MAX_PIXELS = 16e6;   // keeps canvases within browser memory limits
+
+/* ================= SHARED HELPERS ================= */
+const $ = id => document.getElementById(id);
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const setRadio = (name, value) => { document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true; };
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+async function copyText(text) {
+  if (!text) return toast('Nothing to copy');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) return toast('Copy failed');
+  }
+  toast('Copied');
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+// Zero-sizing a canvas frees its pixel buffer immediately instead of waiting for GC
+const release = c => { if (c) c.width = c.height = 0; };
+
+function toBlob(canvas, type = 'image/jpeg', quality = 0.94) {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), type, quality));
+}
+
+// Decode a blob into an <img>; the temporary object URL is always revoked
+async function decode(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+const sizeOf = s => ({ w: s.naturalWidth || s.width, h: s.naturalHeight || s.height });
+
+function timeoutSignal(signal, ms = 15000) {
+  const c = new AbortController();
+  const stop = () => c.abort();
+  const timer = setTimeout(stop, ms);
+  if (signal) signal.aborted ? stop() : signal.addEventListener('abort', stop, { once: true });
+  return { signal: c.signal, done() { clearTimeout(timer); signal && signal.removeEventListener('abort', stop); } };
+}
+
+async function fetchWith(url, signal, read) {
+  const t = timeoutSignal(signal);
+  try {
+    const res = await fetch(url, { signal: t.signal });
+    if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
+    return await read(res);
+  } finally { t.done(); }
+}
+
+// Direct download first, then the wsrv.nl image proxy for hosts that block cross-origin reads
+async function fetchImage(url, signal) {
+  const read = async r => {
+    const b = await r.blob();
+    if (!b.type.startsWith('image/')) throw new Error('Not an image');
+    return b;
+  };
+  try {
+    return await fetchWith(url, signal, read);
+  } catch (e) {
+    if (signal?.aborted || e.status === 404 || !/^https?:/i.test(url)) throw e;
+    return fetchWith('https://wsrv.nl/?url=' + encodeURIComponent(url), signal, read);
+  }
+}
+
+function fileName(base, ext) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+  const clean = (base || 'image').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_').slice(0, 60);
+  return `${clean}_${stamp}.${ext}`;
+}
+const extOf = type => ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[type] || 'jpg');
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); // revoking instantly can cancel the download
+}
+
+// Takes a promise-producing function so Safari keeps the click permission
+async function copyImage(makeBlob) {
+  try {
+    const png = (async () => {
+      const blob = await makeBlob();
+      if (blob.type === 'image/png') return blob;
+      const img = await decode(blob);
+      const { w, h } = sizeOf(img);
+      const c = makeCanvas(w, h);
+      c.getContext('2d').drawImage(img, 0, 0);
+      try { return await toBlob(c, 'image/png'); } finally { release(c); }
+    })();
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    toast('Image copied');
+  } catch {
+    toast('This browser could not copy the image. Use Download instead.');
+  }
+}
+
+/* ================= FRAMING ENGINE (used by both workspaces) ================= */
+function frameSize(src, ratio, fixedWidth) {
+  const { w: sw, h: sh } = sizeOf(src);
+  const [a, b] = ratio.split(':').map(Number);
+  // "original": large enough that the source is never downscaled
+  let w = fixedWidth || Math.max(sw, sh * a / b);
+  let h = w * b / a;
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / (w * h)));
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
+
+// Box blur on a tiny copy, then upscale. Works in browsers without ctx.filter (Safari).
+function blurredCopy(src, w, h) {
+  const k = 96 / Math.max(w, h);
+  const c = makeCanvas(w * k, h * k), x = c.getContext('2d', { willReadFrequently: true });
+  const s = sizeOf(src), cover = Math.max(c.width / s.w, c.height / s.h) * 1.15;
+  x.drawImage(src, (c.width - s.w * cover) / 2, (c.height - s.h * cover) / 2, s.w * cover, s.h * cover);
+  const img = x.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width, H = c.height, R = 3;
+  const tmp = new Uint8ClampedArray(d.length);
+  const pass = (from, to, dx, dy) => {
+    for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) {
+      let r = 0, g = 0, bl = 0, n = 0;
+      for (let i = -R; i <= R; i++) {
+        const X = Math.min(W - 1, Math.max(0, px + i * dx)), Y = Math.min(H - 1, Math.max(0, y + i * dy));
+        const o = (Y * W + X) * 4;
+        r += from[o]; g += from[o + 1]; bl += from[o + 2]; n++;
+      }
+      const o = (y * W + px) * 4;
+      to[o] = r / n; to[o + 1] = g / n; to[o + 2] = bl / n; to[o + 3] = 255;
+    }
+  };
+  for (let i = 0; i < 3; i++) { pass(d, tmp, 1, 0); pass(tmp, d, 0, 1); }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+
+function drawFrame(canvas, src, { w, h, bg = '#ffffff', inset = 0, fit = 'contain' }) {
+  canvas.width = w; canvas.height = h;
+  const x = canvas.getContext('2d');
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  if (bg === 'blur') {
+    const b = blurredCopy(src, w, h);
+    x.drawImage(b, 0, 0, w, h);
+    release(b);
+    x.fillStyle = 'rgba(0,0,0,.18)';
+  } else x.fillStyle = bg;
+  x.fillRect(0, 0, w, h);
+  const s = sizeOf(src), m = inset / 100;
+  const scale = Math.min((fit === 'width' ? w : w * (1 - 2 * m)) / s.w, h * (1 - 2 * m) / s.h);
+  const dw = s.w * scale, dh = s.h * scale;
+  x.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+}
+
+// Preview renders at screen size; full resolution is built only at export time
+function previewSize({ w, h }) {
+  const k = Math.min(1, 1100 / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+}
+async function exportFrame(src, opts, type) {
+  const c = makeCanvas(1, 1);
+  try { drawFrame(c, src, opts); return await toBlob(c, type, 0.94); }
+  finally { release(c); }
+}
+
+/* ================= CROP DIALOG ================= */
+const cropper = { instance: null, url: '', done: null, busy: false };
+async function openCrop(source, onDone) {
+  if (!window.Cropper) return toast('The crop tool did not load. Check your connection and refresh.');
+  if (cropper.busy) return;
+  cropper.busy = true;
+  closeCrop();
+  const { w, h } = sizeOf(source);
+  const c = makeCanvas(w, h);
+  c.getContext('2d').drawImage(source, 0, 0);
+  const blob = await toBlob(c, 'image/png');
+  release(c);
+  cropper.url = URL.createObjectURL(blob);
+  cropper.done = onDone;
+  const img = $('cropImg');
+  img.src = cropper.url;
+  $('cropDialog').showModal();
+  cropper.instance = new Cropper(img, { viewMode: 1, autoCropArea: 0.9, checkCrossOrigin: false });
+  cropper.busy = false;
+}
+function disposeCrop() {
+  cropper.instance?.destroy();
+  if (cropper.url) URL.revokeObjectURL(cropper.url);
+  $('cropImg').removeAttribute('src');
+  Object.assign(cropper, { instance: null, url: '', done: null });
+}
+function closeCrop() { if ($('cropDialog').open) $('cropDialog').close(); disposeCrop(); }
+$('cropCancel').onclick = closeCrop;
+$('cropDialog').addEventListener('cancel', e => { e.preventDefault(); closeCrop(); }); // Esc key
+$('cropDialog').addEventListener('close', () => { if (!$('cropDialog').open) disposeCrop(); });
+$('cropApply').onclick = () => {
+  const out = cropper.instance?.getCroppedCanvas({ maxWidth: 4096, maxHeight: 4096 });
+  const done = cropper.done;
+  closeCrop();
+  if (out && out.width && done) { done(out); toast('Crop applied'); }
+};
+
+/* ================= TABS & THEME ================= */
+let view = 'youtube';
+function showView(name) {
+  view = name === 'pin' ? 'pin' : 'youtube';
+  for (const b of document.querySelectorAll('[role=tab]')) {
+    const on = b.dataset.view === view;
+    b.setAttribute('aria-selected', on);
+    $('view-' + b.dataset.view).hidden = !on;
+  }
+  history.replaceState(null, '', '#' + view);
+}
+document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => showView(b.dataset.view));
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+try { const t = localStorage.getItem('fk-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+$('themeBtn').onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('fk-theme', root.dataset.theme); } catch {}
+};
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+  const el = $(b.dataset.copy);
+  copyText('value' in el ? el.value : el.textContent);
+});
+
+/* ================= YOUTUBE ================= */
+const VARIANTS = [
+  ['maxresdefault', 'Max resolution'], ['sddefault', 'Standard'], ['hqdefault', 'High'], ['mqdefault', 'Medium'],
+  ['hq1', 'Frame 1'], ['hq2', 'Frame 2'], ['hq3', 'Frame 3']
+];
+const yt = { id: '', abort: null, items: new Map(), selected: '', source: null, cropped: null, renderSeq: 0 };
+
+function parseVideoId(input) {
+  const s = input.trim(), ok = v => /^[\w-]{11}$/.test(v || '') ? v : null;
+  if (ok(s)) return s;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+    const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (host === 'youtu.be') return ok(parts[0]);
+    if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return null;
+    return ok(u.searchParams.get('v')) || (['shorts', 'live', 'embed', 'v', 'e'].includes(parts[0]) ? ok(parts[1]) : null);
+  } catch { return null; }
+}
+const watchUrl = id => `https://www.youtube.com/watch?v=${id}`;
+const thumbUrl = (id, file) => `https://i.ytimg.com/vi/${id}/${file}.jpg`;
+
+function ytStatus(msg, isError) {
+  $('ytStatus').textContent = msg;
+  $('ytStatus').classList.toggle('err', !!isError);
+}
+
+function disposeVideo() {
+  yt.abort?.abort();
+  for (const it of yt.items.values()) if (it.preview) URL.revokeObjectURL(it.preview);
+  yt.items.clear();
+  release(yt.cropped);
+  Object.assign(yt, { id: '', abort: null, selected: '', source: null, cropped: null });
+  yt.renderSeq++;
+  $('gallery').replaceChildren();
+  release($('ytCanvas'));
+  translations.clear();
+  for (const id of ['thumbCard', 'galleryCard', 'infoCard', 'ytUncrop']) $(id).hidden = true;
+  $('vTitle').value = ''; $('vDesc').textContent = '';
+  $('trTitle').textContent = $('trDesc').textContent = 'Translate';
+  $('trTitle').disabled = $('trDesc').disabled = false;
+  $('thumbUrl').textContent = ''; $('openUrl').removeAttribute('href');
+}
+
+// Finds the bounding box of non-black pixels
+async function trimBars(blob) {
+  const img = await decode(blob), { w, h } = sizeOf(img);
+  const c = makeCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, w, h).data;
+  const dark = i => d[i] < 20 && d[i + 1] < 20 && d[i + 2] < 20;
+  const blank = (len, at) => { let lit = 0; for (let i = 0; i < len; i++) if (!dark(at(i) * 4) && ++lit > len * 0.01) return false; return true; };
+  let top = 0, bottom = h - 1, left = 0, right = w - 1;
+  while (top < bottom && blank(w, i => top * w + i)) top++;
+  while (bottom > top && blank(w, i => bottom * w + i)) bottom--;
+  const rows = bottom - top + 1;
+  while (left < right && blank(rows, i => (top + i) * w + left)) left++;
+  while (right > left && blank(rows, i => (top + i) * w + right)) right--;
+  // JPEG compression leaves a dim fringe beside a bar: shave one extra pixel on trimmed edges
+  if (top > 0) top++;
+  if (bottom < h - 1) bottom--;
+  if (left > 0) left++;
+  if (right < w - 1) right--;
+  const cw = right - left + 1, ch = bottom - top + 1;
+  // Nothing to trim, or the picture itself is mostly dark: keep the original
+  if ((cw === w && ch === h) || cw * ch < w * h * 0.3) { release(c); return null; }
+  const out = makeCanvas(cw, ch);
+  out.getContext('2d').drawImage(c, left, top, cw, ch, 0, 0, cw, ch);
+  try { return { blob: await toBlob(out), w: cw, h: ch }; }
+  finally { release(c); release(out); }
+}
+
+function addTile([file, name]) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'thumb'; b.disabled = true; b.dataset.file = file;
+  b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = '<span class="pic">Loading…</span><span class="cap"></span>';
+  const cap = b.lastChild;
+  cap.append(name, document.createElement('small'));
+  b.onclick = () => selectThumb(file);
+  $('gallery').append(b);
+  return b;
+}
+
+async function loadThumb(id, variant, tile, signal) {
+  const [file] = variant;
+  try {
+    const raw = await fetchImage(thumbUrl(id, file), signal);
+    const img = await decode(raw), { w, h } = sizeOf(img);
+    if (w <= 120) throw new Error('placeholder'); // YouTube's grey "missing" image
+    const trimmed = await trimBars(raw);
+    if (signal.aborted) return false;            // a newer video replaced this one
+    const item = { raw, w, h, trimmed, preview: URL.createObjectURL(trimmed?.blob || raw) };
+    yt.items.set(file, item);
+    const pic = new Image(); pic.alt = ''; pic.src = item.preview;
+    tile.firstChild.replaceChildren(pic);
+    tile.querySelector('small').textContent = trimmed ? `${trimmed.w}×${trimmed.h} · trimmed` : `${w}×${h}`;
+    tile.disabled = false;
+    return true;
+  } catch {
+    if (!signal.aborted) { tile.firstChild.textContent = 'Not available'; tile.querySelector('small').textContent = '—'; }
+    return false;
+  }
+}
+
+async function loadThumbnails(id, signal) {
+  $('galleryCard').hidden = false;
+  const jobs = VARIANTS.map(v => loadThumb(id, v, addTile(v), signal));
+  // Auto-select the best available size, in VARIANTS order
+  for (let i = 0; i < jobs.length; i++) {
+    const ok = await jobs[i];
+    if (signal.aborted) return;
+    if (ok) { if (!yt.selected) await selectThumb(VARIANTS[i][0]); break; }
+  }
+  await Promise.all(jobs);
+  if (signal.aborted) return;
+  if (!yt.items.size) ytStatus('Thumbnails could not be loaded. Check the video ID and your connection.', true);
+}
+
+async function selectThumb(file) {
+  const item = yt.items.get(file);
+  if (!item) return;
+  const seq = ++yt.renderSeq;
+  yt.selected = file;
+  for (const t of $('gallery').children) t.setAttribute('aria-pressed', t.dataset.file === file);
+  const blob = $('trimToggle').checked && item.trimmed ? item.trimmed.blob : item.raw;
+  const img = await decode(blob);
+  if (seq !== yt.renderSeq) return;
+  release(yt.cropped); yt.cropped = null; $('ytUncrop').hidden = true;
+  yt.source = img;
+  const url = thumbUrl(yt.id, file);
+  $('thumbUrl').textContent = url; $('openUrl').href = url;
+  $('thumbCard').hidden = false;
+  renderYt();
+}
+
+const ytSource = () => yt.cropped || yt.source;
+function ytOptions() {
+  const f = radio('ytf'), src = ytSource();
+  if (f === 'original') { const { w, h } = sizeOf(src); return { w, h }; }
+  const [ratio, style] = f.split('-');
+  // Square and pin exports are 1000 px wide, the size Pinterest recommends
+  return { ...frameSize(src, ratio, 1000), bg: style === 'blur' ? 'blur' : '#ffffff' };
+}
+function renderYt() {
+  if (!ytSource()) return;
+  const o = ytOptions(), p = previewSize(o);
+  drawFrame($('ytCanvas'), ytSource(), { ...o, ...p });
+  $('ytBadge').textContent = `${o.w} × ${o.h} px`;
+}
+const ytExport = type => exportFrame(ytSource(), ytOptions(), type);
+
+$('ytFormats').onchange = renderYt;
+$('trimToggle').onchange = () => yt.selected && selectThumb(yt.selected);
+$('ytDownload').onclick = async () => {
+  if (!ytSource()) return;
+  try {
+    const label = radio('ytf').replace(':', 'x');
+    saveBlob(await ytExport('image/jpeg'), fileName(`thumbnail_${yt.id}_${label}`, 'jpg'));
+  } catch { toast('Export failed'); }
+};
+$('ytCopyImg').onclick = () => ytSource() && copyImage(() => ytExport('image/png'));
+$('ytCrop').onclick = () => ytSource() && openCrop(ytSource(), out => {
+  release(yt.cropped); yt.cropped = out; $('ytUncrop').hidden = false; renderYt();
+});
+$('ytUncrop').onclick = () => { release(yt.cropped); yt.cropped = null; $('ytUncrop').hidden = true; renderYt(); };
+$('ytToPin').onclick = async () => {
+  const src = ytSource(); if (!src) return;
+  const { w, h } = sizeOf(src), c = makeCanvas(w, h);
+  c.getContext('2d').drawImage(src, 0, 0);
+  const name = 'thumbnail_' + yt.id;
+  showView('pin');
+  await loadPinBlob(await toBlob(c, 'image/png'), name);
+  release(c);
+  window.scrollTo({ top: 0 });
+};
+$('copyUrl').onclick = () => copyText($('thumbUrl').textContent);
+
+async function fetchDetails(id, signal) {
+  const json = r => r.json();
+  try {
+    const data = await fetchWith(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${API_KEY}`, signal, json);
+    const s = data.items?.[0]?.snippet;
+    if (s) return { title: s.title, desc: s.description || 'No description available.' };
+  } catch (e) { if (signal.aborted) throw e; }
+  // Fallback (quota exceeded, key restricted, etc.): title only
+  const o = await fetchWith(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(id))}`, signal, json);
+  return { title: o.title, desc: 'Description unavailable (the YouTube Data API request did not return it).' };
+}
+
+async function loadVideo() {
+  const id = parseVideoId($('ytInput').value);
+  disposeVideo();
+  if (!id) { return ytStatus('That does not look like a YouTube link or 11-character video ID.', true); }
+  const abort = new AbortController(), { signal } = abort;
+  yt.abort = abort; yt.id = id;
+  $('xUrl').value = watchUrl(id); $('xText').value = ''; countPost();
+  ytStatus('Loading video…');
+  const thumbs = loadThumbnails(id, signal);
+  try {
+    const d = await fetchDetails(id, signal);
+    if (signal.aborted) return;
+    $('vTitle').value = d.title; $('vDesc').textContent = d.desc; $('infoCard').hidden = false;
+    $('xText').value = d.title; countPost();
+    ytStatus('');
+  } catch {
+    if (signal.aborted) return;
+    ytStatus('Video details could not be loaded. The video may be private or removed.', true);
+  }
+  await thumbs;
+}
+$('ytForm').onsubmit = e => { e.preventDefault(); loadVideo(); };
+$('ytInput').addEventListener('paste', () => setTimeout(() => parseVideoId($('ytInput').value) && loadVideo(), 0));
+
+/* ---------- Translation (chunked, so long descriptions don't fail) ---------- */
+const translations = new Map(); // element id -> original text
+function chunks(text, max = 600) {
+  const out = []; let cur = '';
+  for (const piece of text.split(/(?<=[\n.!?。！？ ])/)) {
+    const chars = Array.from(piece);
+    while (chars.length) {
+      const part = chars.splice(0, max).join('');
+      if (cur && cur.length + part.length > max) { out.push(cur); cur = ''; }
+      cur += part;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function translate(text, signal) {
+  let result = '';
+  for (const part of chunks(text)) {
+    if (!part.trim()) { result += part; continue; }
+    const data = await fetchWith('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=' + encodeURIComponent(part), signal, r => r.json());
+    const t = data[0].map(x => x[0]).join('');
+    result += t.trimEnd() + part.slice(part.trimEnd().length); // keep line breaks between chunks
+  }
+  return result;
+}
+function bindTranslate(btnId, elId) {
+  $(btnId).onclick = async () => {
+    const el = $(elId), key = 'value' in el ? 'value' : 'textContent', btn = $(btnId);
+    if (translations.has(elId)) {
+      el[key] = translations.get(elId); translations.delete(elId); btn.textContent = 'Translate'; return;
+    }
+    const original = el[key], signal = yt.abort?.signal;
+    if (!original.trim()) return;
+    btn.disabled = true; btn.textContent = 'Translating…';
+    try {
+      const t = await translate(original, signal);
+      if (signal?.aborted) return;
+      translations.set(elId, original); el[key] = t; btn.textContent = 'Show original';
+    } catch {
+      if (signal?.aborted) return;
+      btn.textContent = 'Translate'; toast('Translation failed. Try again shortly.');
+    }
+    btn.disabled = false;
+  };
+}
+bindTranslate('trTitle', 'vTitle');
+bindTranslate('trDesc', 'vDesc');
+
+/* ---------- Share to X ---------- */
+let titleTimer, titleAbort;
+function countPost() {
+  // X counts every link as 23 characters; wide characters (CJK, emoji) count double
+  let n = 0;
+  for (const ch of $('xText').value) n += ch.codePointAt(0) > 0x10ff ? 2 : 1;
+  n += 24 + ($('xVia').checked ? 13 : 0);
+  $('xCount').textContent = `About ${n} / 280`;
+  $('xCount').classList.toggle('err', n > 280);
+}
+function cancelTitleLookup() { clearTimeout(titleTimer); titleAbort?.abort(); titleAbort = null; }
+$('xUrl').oninput = () => {
+  cancelTitleLookup();
+  titleTimer = setTimeout(async () => {
+    const id = parseVideoId($('xUrl').value);
+    if (!id) return;
+    titleAbort = new AbortController();
+    const { signal } = titleAbort;
+    try {
+      const o = await fetchWith(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(id))}`, signal, r => r.json());
+      if (!signal.aborted) { $('xText').value = o.title; countPost(); }
+    } catch {}
+  }, 350);
+};
+$('xText').oninput = () => { cancelTitleLookup(); countPost(); }; // never overwrite typed text
+$('xVia').onchange = countPost;
+function shareUrl() {
+  const url = $('xUrl').value.trim(), text = $('xText').value.trim();
+  if (!parseVideoId(url)) { toast('Enter a valid YouTube URL first'); return null; }
+  const q = new URLSearchParams({ url: parseVideoId(url) === url ? watchUrl(url) : url });
+  if (text) q.set('text', text);
+  if ($('xVia').checked) { q.set('via', 'YouTube'); q.set('related', 'YouTube,YouTubeTrends,YTCreators'); }
+  return 'https://x.com/intent/post?' + q.toString().replace(/\+/g, '%20');
+}
+$('xCopy').onclick = () => { const u = shareUrl(); if (u) copyText(u); };
+$('xShare').onclick = () => { const u = shareUrl(); if (u) window.open(u, '_blank', 'noopener,width=600,height=500'); };
+
+/* ================= PIN STUDIO ================= */
+const PIN_DEFAULTS = { ratio: '1:1', fit: 'contain', inset: 0, bg: '#ffffff', res: 'original', fmt: 'image/png' };
+const pin = { source: null, cropped: null, name: 'pin', loadSeq: 0, abort: null, frame: 0, ...PIN_DEFAULTS };
+const pinSource = () => pin.cropped || pin.source;
+const pinStatus = (msg, isError) => { $('pinStatus').textContent = msg; $('pinStatus').classList.toggle('err', !!isError); };
+
+function pinOptions() {
+  return { ...frameSize(pinSource(), pin.ratio, pin.res === 'original' ? 0 : Number(pin.res)), bg: pin.bg, inset: pin.inset, fit: pin.fit };
+}
+// Coalesces rapid slider/colour events into one redraw per frame
+function renderPin() {
+  if (pin.frame) return;
+  pin.frame = requestAnimationFrame(() => {
+    pin.frame = 0;
+    const src = pinSource(), has = !!src;
+    $('drop').hidden = has;
+    for (const id of ['pinCanvas', 'pinBadge', 'pinTools']) $(id).hidden = !has;
+    $('pinDownload').disabled = $('pinCopy').disabled = !has;
+    $('pinUncrop').hidden = !pin.cropped;
+    if (!has) return release($('pinCanvas'));
+    const o = pinOptions();
+    drawFrame($('pinCanvas'), src, { ...o, ...previewSize(o) });
+    $('pinBadge').textContent = `${pin.ratio} · ${o.w} × ${o.h} px`;
+  });
+}
+function syncControls() {
+  setRadio('ratio', pin.ratio); setRadio('fit', pin.fit);
+  $('inset').value = pin.inset; $('insetOut').textContent = pin.inset + '%';
+  $('res').value = pin.res; $('fmt').value = pin.fmt;
+  if (pin.bg !== 'blur') $('bgColor').value = pin.bg;
+  document.querySelectorAll('[data-bg]').forEach(b => {
+    const on = b.dataset.bg === pin.bg;
+    b.setAttribute('aria-pressed', on);
+    if (b.dataset.bg === 'blur') b.classList.toggle('primary', on);
+  });
+}
+
+function beginLoad() {
+  pin.abort?.abort();
+  pin.abort = new AbortController();
+  $('urlLoad').disabled = false;
+  return ++pin.loadSeq;
+}
+function releasePinImages() {
+  release(pin.cropped);
+  if (pin.source instanceof HTMLCanvasElement) release(pin.source);
+  pin.source = pin.cropped = null;
+}
+async function loadPinBlob(blob, name, seq = beginLoad()) {
+  let img;
+  try { img = await decode(blob); }
+  catch { if (seq === pin.loadSeq) pinStatus('Could not read that image.', true); return false; }
+  if (seq !== pin.loadSeq) return false;
+  let source = img;
+  const { w, h } = sizeOf(img);
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / (w * h)));
+  if (k < 1) { // shrink huge photos once instead of holding the full bitmap
+    source = makeCanvas(w * k, h * k);
+    source.getContext('2d').drawImage(img, 0, 0, source.width, source.height);
+  }
+  releasePinImages();
+  pin.source = source; pin.name = name || 'pin';
+  pinStatus(k < 1 ? 'Very large image: scaled down to keep the browser stable.' : '');
+  renderPin();
+  return true;
+}
+function loadPinFile(file) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return toast('Please choose a PNG, JPG, WEBP or GIF image');
+  $('pinUrl').value = '';
+  loadPinBlob(file, file.name.replace(/\.[^.]+$/, ''));
+}
+async function loadPinUrl() {
+  const raw = $('pinUrl').value.trim();
+  if (!raw) return;
+  if (/^blob:/i.test(raw)) return pinStatus('A “blob:” link only works inside the page that made it. Use “Copy image” there, then paste here.', true);
+  let url;
+  try { url = new URL(raw.startsWith('//') ? 'https:' + raw : raw); } catch {}
+  if (!url || !(/^https?:$/.test(url.protocol) || /^data:image\//i.test(raw))) return pinStatus('That is not an image address.', true);
+  const seq = beginLoad(), { signal } = pin.abort;
+  $('urlLoad').disabled = true; pinStatus('Loading image…');
+  try {
+    const blob = await fetchImage(url.href, signal);
+    if (seq !== pin.loadSeq) return;
+    const last = url.protocol === 'data:' ? '' : url.pathname.split('/').pop().replace(/\.[^.]+$/, '');
+    await loadPinBlob(blob, last, seq);
+  } catch {
+    if (seq !== pin.loadSeq) return;
+    pinStatus('Could not load that image. Check it is an image address (not a page link), or upload the file.', true);
+  }
+  $('urlLoad').disabled = false;
+}
+
+$('pinUrl').onfocus = () => $('pinUrl').select();
+$('urlForm').onsubmit = e => { e.preventDefault(); loadPinUrl(); };
+$('pinUrl').addEventListener('paste', e => { if (!clipboardImage(e)) setTimeout(loadPinUrl, 0); });
+const pick = () => $('file').click();
+$('drop').onclick = $('pinReplace').onclick = pick;
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+$('file').onchange = () => { const f = $('file').files[0]; if (f) loadPinFile(f); $('file').value = ''; };
+
+function clipboardImage(e) {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  return item?.getAsFile() || null;
+}
+document.addEventListener('paste', e => {
+  if (view !== 'pin' || $('cropDialog').open) return;
+  const f = clipboardImage(e);
+  if (f) { e.preventDefault(); loadPinFile(f); }
+});
+
+// Dropping a file anywhere loads it, instead of the browser navigating away
+const hasFiles = e => e.dataTransfer?.types.includes('Files');
+window.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); document.body.classList.add('dragging'); } });
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+window.addEventListener('drop', e => {
+  document.body.classList.remove('dragging');
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && !$('cropDialog').open) { showView('pin'); loadPinFile(f); }
+});
+
+document.querySelectorAll('input[name=ratio],input[name=fit]').forEach(r => r.onchange = () => { pin[r.name] = r.value; renderPin(); });
+$('inset').oninput = () => { pin.inset = Number($('inset').value); $('insetOut').textContent = pin.inset + '%'; renderPin(); };
+document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { pin.bg = b.dataset.bg; syncControls(); renderPin(); });
+$('bgColor').oninput = () => { pin.bg = $('bgColor').value; syncControls(); renderPin(); };
+$('res').onchange = () => { pin.res = $('res').value; renderPin(); };
+$('fmt').onchange = () => { pin.fmt = $('fmt').value; };
+
+$('pinDownload').onclick = async () => {
+  if (!pinSource()) return;
+  try {
+    const blob = await exportFrame(pinSource(), pinOptions(), pin.fmt);
+    saveBlob(blob, fileName(`${pin.name}_${pin.ratio.replace(':', 'x')}`, extOf(blob.type)));
+  } catch { toast('Export failed. Try a smaller resolution.'); }
+};
+$('pinCopy').onclick = () => pinSource() && copyImage(() => exportFrame(pinSource(), pinOptions(), 'image/png'));
+$('pinCrop').onclick = () => pinSource() && openCrop(pinSource(), out => { release(pin.cropped); pin.cropped = out; renderPin(); });
+$('pinUncrop').onclick = () => { release(pin.cropped); pin.cropped = null; renderPin(); };
+
+function resetPin() {
+  beginLoad();
+  releasePinImages();
+  Object.assign(pin, PIN_DEFAULTS, { name: 'pin' });
+  $('pinUrl').value = ''; pinStatus('');
+  syncControls(); renderPin();
+}
+$('pinReset').onclick = () => { resetPin(); toast('Pin Studio reset'); };
+
+$('clearAll').onclick = () => {
+  closeCrop(); cancelTitleLookup(); disposeVideo(); resetPin();
+  $('ytForm').reset(); ytStatus('');
+  $('xUrl').value = $('xText').value = ''; $('xVia').checked = true; countPost();
+  setRadio('ytf', '1:1-white'); $('trimToggle').checked = true;
+  toast('Everything cleared');
+};
+
+syncControls(); renderPin(); countPost();
+showView(location.hash.slice(1));
+</script>
+</body>
+</html>
