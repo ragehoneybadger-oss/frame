@@ -12,20 +12,20 @@
 <style>
 :root{
   --bg:#f5f6f8; --surface:#fff; --soft:#f0f2f5; --border:#e3e6eb; --text:#101828; --muted:#667085;
-  --accent:#e60023; --accent-hover:#b8001c; --accent-soft:#fff0f2; --ok:#067647;
+  --accent:#e60023; --accent-hover:#b8001c; --accent-soft:#fff0f2; --ok:#067647; --copied:#d1fadf;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.12);
   --check:#e6e8ec;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#0c0e12; --surface:#15181e; --soft:#1e222a; --border:#2a2f39; --text:#eef0f4; --muted:#98a1b1;
-    --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89;
+    --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89; --copied:#143d2b;
     --shadow:0 1px 2px rgba(0,0,0,.4); --check:#20242c;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0c0e12; --surface:#15181e; --soft:#1e222a; --border:#2a2f39; --text:#eef0f4; --muted:#98a1b1;
-  --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89;
+  --accent:#ff3b57; --accent-hover:#ff5c73; --accent-soft:#33171d; --ok:#47cd89; --copied:#143d2b;
   --shadow:0 1px 2px rgba(0,0,0,.4); --check:#20242c;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -83,6 +83,7 @@ textarea.field{resize:vertical;min-height:84px}
 .hero h1{font-size:clamp(22px,4vw,30px);letter-spacing:-.03em;margin:4px 0 16px}
 .hero form{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);padding:8px;border-radius:18px;box-shadow:var(--shadow)}
 .hero .field{border-color:transparent;font-size:15px}
+.copied{background:var(--copied)!important}
 .status{min-height:22px;margin-top:8px}
 
 .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
@@ -165,7 +166,10 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   <div class="hero">
     <h1>Video info, thumbnails and sharing in one place</h1>
     <form id="ytForm">
-      <input id="ytInput" class="field grow" placeholder="Paste a YouTube link, Shorts link or video ID" autocomplete="off" spellcheck="false" aria-label="YouTube link or video ID">
+      <div class="row grow">
+        <input id="ytInput" class="field grow" placeholder="Paste a YouTube link, Shorts link or video ID" autocomplete="off" spellcheck="false" aria-label="YouTube link or video ID">
+        <button type="button" class="btn icon" id="copyInput" title="Copy YouTube URL" aria-label="Copy YouTube URL"><svg class="i"><use href="#i-copy"/></svg></button>
+      </div>
       <button class="btn primary" id="ytGo">Get video</button>
     </form>
     <div class="status muted" id="ytStatus" role="status"></div>
@@ -341,7 +345,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
-async function copyText(text) {
+async function copyText(text, field) {
   if (!text) return toast('Nothing to copy');
   try {
     await navigator.clipboard.writeText(text);
@@ -354,8 +358,12 @@ async function copyText(text) {
     ta.remove();
     if (!ok) return toast('Copy failed');
   }
+  field?.classList.add('copied');
   toast('Copied');
 }
+// A highlight lasts only while the field still holds the text that was copied
+const unmark = (...ids) => ids.forEach(id => $(id).classList.remove('copied'));
+document.addEventListener('input', e => e.target.classList?.remove('copied'));
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -578,7 +586,7 @@ $('themeBtn').onclick = () => {
 };
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
   const el = $(b.dataset.copy);
-  copyText('value' in el ? el.value : el.textContent);
+  copyText('value' in el ? el.value : el.textContent, el);
 });
 
 /* ================= YOUTUBE ================= */
@@ -618,6 +626,7 @@ function disposeVideo() {
   $('gallery').replaceChildren();
   release($('ytCanvas'));
   translations.clear();
+  unmark('ytInput', 'vTitle', 'vDesc', 'thumbUrl', 'xUrl', 'xText');
   for (const id of ['thumbCard', 'galleryCard', 'infoCard', 'shareCard', 'ytUncrop']) $(id).hidden = true;
   $('vTitle').value = ''; $('vDesc').textContent = '';
   $('trTitle').textContent = $('trDesc').textContent = 'Translate';
@@ -712,6 +721,7 @@ async function selectThumb(file) {
   release(yt.cropped); yt.cropped = null; $('ytUncrop').hidden = true;
   yt.source = img;
   const url = thumbUrl(yt.id, file);
+  if ($('thumbUrl').textContent !== url) unmark('thumbUrl');
   $('thumbUrl').textContent = url; $('openUrl').href = url;
   $('thumbCard').hidden = false;
   renderYt();
@@ -757,7 +767,8 @@ $('ytToPin').onclick = async () => {
   release(c);
   window.scrollTo({ top: 0 });
 };
-$('copyUrl').onclick = () => copyText($('thumbUrl').textContent);
+$('copyUrl').onclick = () => copyText($('thumbUrl').textContent, $('thumbUrl'));
+$('copyInput').onclick = () => copyText($('ytInput').value.trim(), $('ytInput'));
 
 async function fetchDetails(id, signal) {
   const json = r => r.json();
@@ -785,7 +796,7 @@ async function loadVideo() {
     const d = await fetchDetails(id, signal);
     if (signal.aborted) return;
     $('vTitle').value = d.title; $('vDesc').textContent = d.desc; $('infoCard').hidden = false;
-    $('xText').value = d.title; countPost();
+    $('xText').value = d.title; unmark('xText'); countPost();
     ytStatus('');
   } catch {
     if (signal.aborted) return;
@@ -826,7 +837,7 @@ function bindTranslate(btnId, elId) {
   $(btnId).onclick = async () => {
     const el = $(elId), key = 'value' in el ? 'value' : 'textContent', btn = $(btnId);
     if (translations.has(elId)) {
-      el[key] = translations.get(elId); translations.delete(elId); btn.textContent = 'Translate'; return;
+      el[key] = translations.get(elId); unmark(elId); translations.delete(elId); btn.textContent = 'Translate'; return;
     }
     const original = el[key], signal = yt.abort?.signal;
     if (!original.trim()) return;
@@ -834,7 +845,7 @@ function bindTranslate(btnId, elId) {
     try {
       const t = await translate(original, signal);
       if (signal?.aborted) return;
-      translations.set(elId, original); el[key] = t; btn.textContent = 'Show original';
+      translations.set(elId, original); el[key] = t; unmark(elId); btn.textContent = 'Show original';
     } catch {
       if (signal?.aborted) return;
       btn.textContent = 'Translate'; toast('Translation failed. Try again shortly.');
@@ -865,7 +876,7 @@ $('xUrl').oninput = () => {
     const { signal } = titleAbort;
     try {
       const o = await fetchWith(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(id))}`, signal, r => r.json());
-      if (!signal.aborted) { $('xText').value = o.title; countPost(); }
+      if (!signal.aborted) { $('xText').value = o.title; unmark('xText'); countPost(); }
     } catch {}
   }, 350);
 };
