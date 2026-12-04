@@ -64,15 +64,6 @@ textarea.field{resize:vertical;min-height:84px}
 .btn.sm{padding:6px 11px;font-size:12.5px;border-radius:10px}
 .btn.icon{padding:0;width:42px;height:42px;flex:none}
 .label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:7px}
-.label.tight{justify-content:flex-start;gap:4px}
-.label.tight label,.label.tight>span{margin-right:4px}
-.ib{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
-.ib:hover:not(:disabled){background:var(--soft);color:var(--accent)}
-.ib svg.i{width:16px;height:16px}
-.ib[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
-.ib:disabled{cursor:wait}
-.ib[aria-busy="true"] svg{animation:pulse .8s ease-in-out infinite alternate}
-@keyframes pulse{to{opacity:.25}}
 .muted{color:var(--muted);font-size:12.5px}
 .err{color:var(--accent)}
 
@@ -140,7 +131,6 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 
 <svg hidden>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-  <symbol id="i-translate" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></symbol>
@@ -211,17 +201,19 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
     <div class="stack" id="ytRight">
       <div class="card" id="infoCard" hidden>
         <h2>Video details</h2>
-        <div class="label tight"><label for="vTitle">Title</label><button type="button" class="ib" data-copy="vTitle" title="Copy title" aria-label="Copy title"><svg class="i"><use href="#i-copy"/></svg></button><button type="button" class="ib" id="trTitle" data-label="title" title="Translate title to English" aria-label="Translate title to English" aria-pressed="false"><svg class="i"><use href="#i-translate"/></svg></button></div>
+        <div class="label"><label for="vTitle">Title</label>
+          <span class="row"><button class="btn sm" id="trTitle">Translate</button><button class="btn sm" data-copy="vTitle">Copy</button></span></div>
         <textarea id="vTitle" class="field" readonly style="min-height:64px"></textarea>
-        <div class="label tight" style="margin-top:14px"><span>Description</span><button type="button" class="ib" data-copy="vDesc" title="Copy description" aria-label="Copy description"><svg class="i"><use href="#i-copy"/></svg></button><button type="button" class="ib" id="trDesc" data-label="description" title="Translate description to English" aria-label="Translate description to English" aria-pressed="false"><svg class="i"><use href="#i-translate"/></svg></button></div>
+        <div class="label" style="margin-top:14px"><span>Description</span>
+          <span class="row"><button class="btn sm" id="trDesc">Translate</button><button class="btn sm" data-copy="vDesc">Copy</button></span></div>
         <div class="desc" id="vDesc"></div>
       </div>
 
       <div class="card" id="shareCard" hidden>
         <h2>Share to 𝕏</h2>
-        <div class="label tight"><label for="xUrl">Video URL</label><button type="button" class="ib" data-copy="xUrl" title="Copy video URL" aria-label="Copy video URL"><svg class="i"><use href="#i-copy"/></svg></button></div>
+        <div class="label"><label for="xUrl">Video URL</label><button class="btn sm" data-copy="xUrl">Copy</button></div>
         <input id="xUrl" class="field" placeholder="https://youtu.be/…" autocomplete="off">
-        <div class="label tight" style="margin-top:12px"><label for="xText">Post text</label><button type="button" class="ib" data-copy="xText" title="Copy post text" aria-label="Copy post text"><svg class="i"><use href="#i-copy"/></svg></button></div>
+        <div class="label" style="margin-top:12px"><label for="xText">Post text</label><button class="btn sm" data-copy="xText">Copy</button></div>
         <textarea id="xText" class="field" placeholder="Video title or caption"></textarea>
         <div class="row wrap" style="justify-content:space-between;margin:8px 0 12px">
           <label class="muted"><input type="checkbox" id="xVia" checked> Add “via @YouTube”</label>
@@ -617,8 +609,8 @@ function disposeVideo() {
   translations.clear();
   for (const id of ['thumbCard', 'galleryCard', 'infoCard', 'shareCard', 'ytUncrop']) $(id).hidden = true;
   $('vTitle').value = ''; $('vDesc').textContent = '';
-  setTranslateState('trTitle'); setTranslateState('trDesc');
-  cancelTitleLookup();
+  $('trTitle').textContent = $('trDesc').textContent = 'Translate';
+  $('trTitle').disabled = $('trDesc').disabled = false;
   $('thumbUrl').textContent = ''; $('openUrl').removeAttribute('href');
 }
 
@@ -818,34 +810,24 @@ async function translate(text, signal) {
   }
   return result;
 }
-// state: undefined (ready), 'busy', or 'done' (translated; click again for the original)
-function setTranslateState(btnId, state) {
-  const btn = $(btnId), what = btn.dataset.label;
-  const tip = state === 'busy' ? 'Translating…' : state === 'done' ? `Show original ${what}` : `Translate ${what} to English`;
-  btn.title = tip;
-  btn.setAttribute('aria-label', tip);
-  btn.setAttribute('aria-pressed', state === 'done');
-  btn.setAttribute('aria-busy', state === 'busy');
-  btn.disabled = state === 'busy';
-}
 function bindTranslate(btnId, elId) {
   $(btnId).onclick = async () => {
-    const el = $(elId), key = 'value' in el ? 'value' : 'textContent';
+    const el = $(elId), key = 'value' in el ? 'value' : 'textContent', btn = $(btnId);
     if (translations.has(elId)) {
-      el[key] = translations.get(elId); translations.delete(elId); return setTranslateState(btnId);
+      el[key] = translations.get(elId); translations.delete(elId); btn.textContent = 'Translate'; return;
     }
     const original = el[key], signal = yt.abort?.signal;
     if (!original.trim()) return;
-    setTranslateState(btnId, 'busy');
+    btn.disabled = true; btn.textContent = 'Translating…';
     try {
       const t = await translate(original, signal);
       if (signal?.aborted) return;
-      translations.set(elId, original); el[key] = t; setTranslateState(btnId, 'done');
-      toast('Translated to English');
+      translations.set(elId, original); el[key] = t; btn.textContent = 'Show original';
     } catch {
       if (signal?.aborted) return;
-      setTranslateState(btnId); toast('Translation failed. Try again shortly.');
+      btn.textContent = 'Translate'; toast('Translation failed. Try again shortly.');
     }
+    btn.disabled = false;
   };
 }
 bindTranslate('trTitle', 'vTitle');
