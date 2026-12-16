@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>FrameKit · YouTube Tools &amp; Pin Studio</title>
+<title>FrameKit · YouTube Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,9 +39,6 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surfa
 .bar{max-width:1180px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.02em;margin-right:auto}
 .logo{width:32px;height:32px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center}
-.tabs{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:999px}
-.tabs button{border:0;background:none;border-radius:999px;padding:7px 16px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:7px;align-items:center;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 main{max-width:1180px;margin:auto;padding:24px 16px 64px}
 
 .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow);min-width:0}
@@ -107,29 +104,19 @@ textarea.field{resize:vertical;min-height:84px}
 .url{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--soft);border-radius:12px;padding:11px 12px;font:12px ui-monospace,Menlo,Consolas,monospace}
 .desc{background:var(--soft);border-radius:12px;padding:12px 14px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 
-.drop{cursor:pointer;background:var(--surface);border:2px dashed var(--border);border-radius:18px;padding:32px 24px;text-align:center;max-width:380px}
-.drop:hover{border-color:var(--accent)}
-.drop strong{display:block;font-size:17px;margin-bottom:4px}
-.dragging .stage.pin{border:2px dashed var(--accent)}
-.control{border-top:1px solid var(--border);padding-top:16px;margin-top:16px}
-.control:first-of-type{border:0;padding:0;margin:0}
 input[type=range]{width:100%;accent-color:var(--accent)}
-.swatch{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);cursor:pointer;padding:0}
-.swatch[aria-pressed="true"]{border:2px solid var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-input[type=color]{width:38px;height:32px;border:0;background:none;padding:0;cursor:pointer}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
 dialog{border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);padding:16px;width:min(720px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 .cropbox{height:min(60vh,460px);background:#000;border-radius:10px;overflow:hidden}
 .cropbox img{display:block;max-width:100%}
+.blurbox{display:flex;justify-content:center;background:#000;border-radius:10px;overflow:hidden}
+.blurbox canvas{display:block;max-width:100%;max-height:60vh;width:auto;height:auto;cursor:crosshair;touch-action:none;user-select:none}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#101828;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:.22s;z-index:50;max-width:92vw;text-align:center}
 #toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
 @media (max-width:620px){
   .brand span:last-child{display:none}
-  .tabs button{padding:7px 11px;font-size:12.5px}
-  .tabs svg,.clear-text{display:none}
+  .clear-text{display:none}
   .hero form{flex-direction:column}
   .card{padding:15px}
 }
@@ -146,23 +133,19 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   <symbol id="i-frame" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M4 7h16M4 17h16"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></symbol>
   <symbol id="i-theme" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="i-blur" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
 </svg>
 
 <header>
   <div class="bar">
     <div class="brand"><span class="logo"><svg class="i"><use href="#i-frame"/></svg></span><span>FrameKit</span></div>
-    <nav class="tabs" role="tablist" aria-label="Workspace">
-      <button id="tab-youtube" role="tab" aria-controls="view-youtube" data-view="youtube"><svg class="i"><use href="#i-play"/></svg>YouTube</button>
-      <button id="tab-pin" role="tab" aria-controls="view-pin" data-view="pin"><svg class="i"><use href="#i-frame"/></svg>Pin Studio</button>
-    </nav>
     <button class="btn sm" id="themeBtn" title="Toggle light or dark theme" aria-label="Toggle theme"><svg class="i"><use href="#i-theme"/></svg></button>
     <button class="btn sm" id="clearAll" title="Clear everything"><svg class="i"><use href="#i-reset"/></svg><span class="clear-text">Clear all</span></button>
   </div>
 </header>
 
 <main>
-<!-- ================= YOUTUBE WORKSPACE ================= -->
-<section id="view-youtube" role="tabpanel" aria-labelledby="tab-youtube">
+<section>
   <div class="hero">
     <h1>Video info, thumbnails and sharing in one place</h1>
     <form id="ytForm">
@@ -191,8 +174,8 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
         <div class="row wrap" style="margin-top:14px">
           <button class="btn" id="ytCopyImg"><svg class="i"><use href="#i-copy"/></svg>Copy image</button>
           <button class="btn" id="ytCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
-          <button class="btn" id="ytUncrop" hidden>Undo crop</button>
-          <button class="btn" id="ytToPin"><svg class="i"><use href="#i-frame"/></svg>Edit in Pin Studio</button>
+          <button class="btn" id="ytBlur"><svg class="i"><use href="#i-blur"/></svg>Blur text</button>
+          <button class="btn" id="ytUndo" hidden>Undo last edit</button>
         </div>
       </div>
 
@@ -243,72 +226,6 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   </div>
 </section>
 
-<!-- ================= PIN STUDIO ================= -->
-<section id="view-pin" role="tabpanel" aria-labelledby="tab-pin" hidden>
-  <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-  <div class="cols">
-    <div class="stack">
-      <div class="card">
-        <form class="row" id="urlForm">
-          <input id="pinUrl" class="field grow" placeholder="Paste an image or image address" autocomplete="off" spellcheck="false" aria-label="Image address">
-          <button class="btn primary" id="urlLoad">Load</button>
-        </form>
-        <div class="muted" id="pinStatus" role="status" style="margin-top:6px"></div>
-      </div>
-      <div class="stage pin" style="min-height:460px">
-        <div class="drop" id="drop" role="button" tabindex="0">
-          <strong>Drop an image here</strong>
-          <span class="muted">or click to browse, or press Ctrl/⌘+V.<br>Your whole image is kept. Padding fills the frame.</span>
-        </div>
-        <canvas id="pinCanvas" hidden aria-label="Pin preview"></canvas>
-        <span class="pill" id="pinBadge" hidden></span>
-      </div>
-      <div class="row wrap" id="pinTools" hidden>
-        <button class="btn" id="pinReplace">Replace image</button>
-        <button class="btn" id="pinCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
-        <button class="btn" id="pinUncrop" hidden>Undo crop</button>
-      </div>
-    </div>
-
-    <aside class="card">
-      <div class="control"><div class="label">Aspect ratio</div>
-        <div class="chips">
-          <label><input type="radio" name="ratio" value="1:1" checked><span>1:1</span></label>
-          <label><input type="radio" name="ratio" value="2:3"><span>2:3 Pin</span></label>
-          <label><input type="radio" name="ratio" value="4:5"><span>4:5</span></label>
-          <label><input type="radio" name="ratio" value="9:16"><span>9:16</span></label>
-          <label><input type="radio" name="ratio" value="16:9"><span>16:9</span></label>
-        </div></div>
-      <div class="control"><div class="label">Fit</div>
-        <div class="chips">
-          <label><input type="radio" name="fit" value="contain" checked><span>Fit inside</span></label>
-          <label><input type="radio" name="fit" value="width"><span>Top &amp; bottom margin only</span></label>
-        </div></div>
-      <div class="control"><div class="label"><label for="inset">Margin</label><span class="pill" id="insetOut">0%</span></div>
-        <input type="range" id="inset" min="0" max="20" value="0"></div>
-      <div class="control"><div class="label">Background</div>
-        <div class="row wrap">
-          <button class="swatch" data-bg="#ffffff" style="background:#fff" title="White" aria-label="White"></button>
-          <button class="swatch" data-bg="#faf9f6" style="background:#faf9f6" title="Off-white" aria-label="Off-white"></button>
-          <button class="swatch" data-bg="#f1f5f9" style="background:#f1f5f9" title="Soft slate" aria-label="Soft slate"></button>
-          <button class="swatch" data-bg="#000000" style="background:#000" title="Black" aria-label="Black"></button>
-          <input type="color" id="bgColor" value="#ffffff" title="Custom colour" aria-label="Custom colour">
-          <button class="btn sm" data-bg="blur">Blurred image</button>
-        </div></div>
-      <div class="control two">
-        <label><span class="label">Resolution</span><select id="res" class="field">
-          <option value="original">Original</option><option value="1000">1000 px wide</option><option value="2000">2000 px wide</option></select></label>
-        <label><span class="label">Format</span><select id="fmt" class="field">
-          <option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label>
-      </div>
-      <div class="control stack" style="gap:8px">
-        <button class="btn primary" id="pinDownload" disabled><svg class="i"><use href="#i-down"/></svg>Download pin</button>
-        <div class="two"><button class="btn" id="pinCopy" disabled>Copy image</button><button class="btn" id="pinReset">Reset</button></div>
-        <a class="btn" href="https://www.pinterest.com/pin-creation-tool" target="_blank" rel="noopener noreferrer">Open Pinterest ↗</a>
-      </div>
-    </aside>
-  </div>
-</section>
 </main>
 
 <dialog id="cropDialog" aria-label="Crop image">
@@ -316,6 +233,17 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   <div class="cropbox"><img id="cropImg" alt=""></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px">
     <button class="btn" id="cropCancel">Cancel</button><button class="btn primary" id="cropApply">Apply crop</button>
+  </div>
+</dialog>
+<dialog id="blurDialog" aria-labelledby="blurTitle">
+  <div class="label"><span id="blurTitle">Blur text</span><span class="muted" id="blurCount"></span></div>
+  <p class="muted" style="margin:0 0 10px">Drag a box over each piece of text. Add as many as you need. Tap a box to remove it.</p>
+  <div class="blurbox"><canvas id="blurCanvas" aria-label="Drag to mark areas to blur"></canvas></div>
+  <label class="label" for="blurStrength" style="margin:12px 0 2px">Blur strength</label>
+  <input type="range" id="blurStrength" min="1" max="10" value="6">
+  <div class="row wrap" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="blurRemove" style="margin-right:auto">Remove last box</button>
+    <button class="btn" id="blurCancel">Cancel</button><button class="btn primary" id="blurApply">Apply blur</button>
   </div>
 </dialog>
 <div id="toast" role="status"></div>
@@ -431,7 +359,6 @@ function fileName(base, ext) {
   const clean = (base || 'image').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_').slice(0, 60);
   return `${clean}_${stamp}.${ext}`;
 }
-const extOf = type => ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[type] || 'jpg');
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -461,7 +388,7 @@ async function copyImage(makeBlob) {
   }
 }
 
-/* ================= FRAMING ENGINE (used by both workspaces) ================= */
+/* ================= FRAMING ENGINE ================= */
 function frameSize(src, ratio, fixedWidth) {
   const { w: sw, h: sh } = sizeOf(src);
   const [a, b] = ratio.split(':').map(Number);
@@ -472,13 +399,10 @@ function frameSize(src, ratio, fixedWidth) {
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 
-// Box blur on a tiny copy, then upscale. Works in browsers without ctx.filter (Safari).
-function blurredCopy(src, w, h) {
-  const k = 96 / Math.max(w, h);
-  const c = makeCanvas(w * k, h * k), x = c.getContext('2d', { willReadFrequently: true });
-  const s = sizeOf(src), cover = Math.max(c.width / s.w, c.height / s.h) * 1.15;
-  x.drawImage(src, (c.width - s.w * cover) / 2, (c.height - s.h * cover) / 2, s.w * cover, s.h * cover);
-  const img = x.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width, H = c.height, R = 3;
+// Softens a small canvas in place. Works in browsers without ctx.filter (Safari).
+function boxBlur(c, R) {
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const img = x.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width, H = c.height;
   const tmp = new Uint8ClampedArray(d.length);
   const pass = (from, to, dx, dy) => {
     for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) {
@@ -494,6 +418,15 @@ function blurredCopy(src, w, h) {
   };
   for (let i = 0; i < 3; i++) { pass(d, tmp, 1, 0); pass(tmp, d, 0, 1); }
   x.putImageData(img, 0, 0);
+}
+
+// Box blur on a tiny copy, then upscale
+function blurredCopy(src, w, h) {
+  const k = 96 / Math.max(w, h);
+  const c = makeCanvas(w * k, h * k), x = c.getContext('2d', { willReadFrequently: true });
+  const s = sizeOf(src), cover = Math.max(c.width / s.w, c.height / s.h) * 1.15;
+  x.drawImage(src, (c.width - s.w * cover) / 2, (c.height - s.h * cover) / 2, s.w * cover, s.h * cover);
+  boxBlur(c, 3);
   return c;
 }
 
@@ -563,20 +496,7 @@ $('cropApply').onclick = () => {
   if (out && out.width && done) { done(out); toast('Crop applied'); }
 };
 
-/* ================= TABS & THEME ================= */
-let view = 'youtube';
-function showView(name) {
-  view = name === 'pin' ? 'pin' : 'youtube';
-  for (const b of document.querySelectorAll('[role=tab]')) {
-    const on = b.dataset.view === view;
-    b.setAttribute('aria-selected', on);
-    $('view-' + b.dataset.view).hidden = !on;
-  }
-  history.replaceState(null, '', '#' + view);
-}
-document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => showView(b.dataset.view));
-window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
-
+/* ================= THEME ================= */
 try { const t = localStorage.getItem('fk-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 $('themeBtn').onclick = () => {
   const root = document.documentElement;
@@ -594,7 +514,7 @@ const VARIANTS = [
   ['maxresdefault', 'Max resolution'], ['sddefault', 'Standard'], ['hqdefault', 'High'], ['mqdefault', 'Medium'],
   ['hq1', 'Frame 1'], ['hq2', 'Frame 2'], ['hq3', 'Frame 3']
 ];
-const yt = { id: '', abort: null, items: new Map(), selected: '', source: null, cropped: null, renderSeq: 0 };
+const yt = { id: '', abort: null, items: new Map(), selected: '', source: null, edits: [], renderSeq: 0 };
 
 function parseVideoId(input) {
   const s = input.trim(), ok = v => /^[\w-]{11}$/.test(v || '') ? v : null;
@@ -620,14 +540,14 @@ function disposeVideo() {
   yt.abort?.abort();
   for (const it of yt.items.values()) if (it.preview) URL.revokeObjectURL(it.preview);
   yt.items.clear();
-  release(yt.cropped);
-  Object.assign(yt, { id: '', abort: null, selected: '', source: null, cropped: null });
+  clearEdits();
+  Object.assign(yt, { id: '', abort: null, selected: '', source: null });
   yt.renderSeq++;
   $('gallery').replaceChildren();
   release($('ytCanvas'));
   translations.clear();
   unmark('ytInput', 'vTitle', 'vDesc', 'thumbUrl', 'xUrl', 'xText');
-  for (const id of ['thumbCard', 'galleryCard', 'infoCard', 'shareCard', 'ytUncrop']) $(id).hidden = true;
+  for (const id of ['thumbCard', 'galleryCard', 'infoCard', 'shareCard']) $(id).hidden = true;
   $('vTitle').value = ''; $('vDesc').textContent = '';
   $('trTitle').textContent = $('trDesc').textContent = 'Translate';
   $('trTitle').disabled = $('trDesc').disabled = false;
@@ -718,7 +638,7 @@ async function selectThumb(file) {
   const blob = $('trimToggle').checked && item.trimmed ? item.trimmed.blob : item.raw;
   const img = await decode(blob);
   if (seq !== yt.renderSeq) return;
-  release(yt.cropped); yt.cropped = null; $('ytUncrop').hidden = true;
+  closeCrop(); closeBlur(); clearEdits();
   yt.source = img;
   const url = thumbUrl(yt.id, file);
   if ($('thumbUrl').textContent !== url) unmark('thumbUrl');
@@ -727,7 +647,10 @@ async function selectThumb(file) {
   renderYt();
 }
 
-const ytSource = () => yt.cropped || yt.source;
+// Each crop or blur is pushed on top of the previous one, so they can be undone one at a time
+const ytSource = () => yt.edits[yt.edits.length - 1] || yt.source;
+function pushEdit(canvas) { yt.edits.push(canvas); $('ytUndo').hidden = false; renderYt(); }
+function clearEdits() { yt.edits.forEach(release); yt.edits.length = 0; $('ytUndo').hidden = true; }
 function ytOptions() {
   const f = radio('ytf'), src = ytSource();
   if (f === 'original') { const { w, h } = sizeOf(src); return { w, h }; }
@@ -753,19 +676,139 @@ $('ytDownload').onclick = async () => {
   } catch { toast('Export failed'); }
 };
 $('ytCopyImg').onclick = () => ytSource() && copyImage(() => ytExport('image/png'));
-$('ytCrop').onclick = () => ytSource() && openCrop(ytSource(), out => {
-  release(yt.cropped); yt.cropped = out; $('ytUncrop').hidden = false; renderYt();
-});
-$('ytUncrop').onclick = () => { release(yt.cropped); yt.cropped = null; $('ytUncrop').hidden = true; renderYt(); };
-$('ytToPin').onclick = async () => {
-  const src = ytSource(); if (!src) return;
-  const { w, h } = sizeOf(src), c = makeCanvas(w, h);
-  c.getContext('2d').drawImage(src, 0, 0);
-  const name = 'thumbnail_' + yt.id;
-  showView('pin');
-  await loadPinBlob(await toBlob(c, 'image/png'), name);
-  release(c);
-  window.scrollTo({ top: 0 });
+$('ytCrop').onclick = () => ytSource() && openCrop(ytSource(), pushEdit);
+$('ytUndo').onclick = () => { release(yt.edits.pop()); $('ytUndo').hidden = !yt.edits.length; renderYt(); };
+
+/* ---------- Blur text ---------- */
+const blur = { source: null, boxes: [], start: null, draft: null, frame: 0 };
+
+// Smears the lettering inside a box and fades out past its edges, so no rectangle shows
+function blurRegion(ctx, src, box, strength) {
+  const size = sizeOf(src);
+  const sigma = Math.max(2, Math.min(box.w, box.h) * (0.12 + strength * 0.022));
+  const fade = sigma * 1.5, pad = fade + sigma * 2;
+  const x = Math.max(0, Math.floor(box.x - pad)), y = Math.max(0, Math.floor(box.y - pad));
+  const w = Math.min(size.w, Math.ceil(box.x + box.w + pad)) - x;
+  const h = Math.min(size.h, Math.ceil(box.y + box.h + pad)) - y;
+  // Blurring a shrunken copy is fast; three box passes of radius 3 are close to a Gaussian of 3.46 px
+  const k = Math.min(1, 3.46 / sigma);
+  const small = makeCanvas(w * k, h * k), s = small.getContext('2d', { willReadFrequently: true });
+  s.imageSmoothingQuality = 'high';
+  s.drawImage(src, x, y, w, h, 0, 0, small.width, small.height);
+  boxBlur(small, 3);
+
+  // Soft mask: solid over the whole box, fading to nothing around it
+  const mask = makeCanvas(small.width, small.height), m = mask.getContext('2d');
+  const alpha = m.createImageData(mask.width, mask.height);
+  const sx = w / mask.width, sy = h / mask.height, spare = Math.max(sx, sy);
+  for (let j = 0; j < mask.height; j++) for (let i = 0; i < mask.width; i++) {
+    const px = x + (i + 0.5) * sx, py = y + (j + 0.5) * sy;
+    const d = Math.hypot(Math.max(box.x - px, 0, px - box.x - box.w), Math.max(box.y - py, 0, py - box.y - box.h));
+    const t = Math.min(1, Math.max(0, (d - spare) / fade));
+    alpha.data[(j * mask.width + i) * 4 + 3] = 255 * (1 - t * t * (3 - 2 * t));
+  }
+  m.putImageData(alpha, 0, 0);
+
+  const layer = makeCanvas(w, h), l = layer.getContext('2d');
+  l.imageSmoothingQuality = 'high';
+  l.drawImage(small, 0, 0, w, h);
+  l.globalCompositeOperation = 'destination-in';
+  l.drawImage(mask, 0, 0, w, h);
+  ctx.drawImage(layer, x, y);
+  [small, mask, layer].forEach(release);
+}
+
+function paintBlur(canvas, outlines) {
+  const { w, h } = sizeOf(blur.source);
+  canvas.width = w; canvas.height = h;
+  const x = canvas.getContext('2d'), strength = Number($('blurStrength').value);
+  x.drawImage(blur.source, 0, 0);
+  for (const box of blur.boxes) blurRegion(x, blur.source, box, strength);
+  if (!outlines) return;
+  const line = Math.max(2, w / (canvas.clientWidth || w) * 1.5);
+  const stroke = draw => {
+    x.lineWidth = line * 2; x.strokeStyle = 'rgba(0,0,0,.6)'; draw();
+    x.lineWidth = line; x.strokeStyle = '#fff'; draw();
+  };
+  for (const b of blur.boxes) {
+    const n = Math.min(line * 6, b.w / 3, b.h / 3);
+    stroke(() => {
+      x.beginPath();
+      for (const [cx, dx] of [[b.x, n], [b.x + b.w, -n]]) for (const [cy, dy] of [[b.y, n], [b.y + b.h, -n]]) {
+        x.moveTo(cx + dx, cy); x.lineTo(cx, cy); x.lineTo(cx, cy + dy);
+      }
+      x.stroke();
+    });
+  }
+  const d = blur.draft; // full outline only while dragging
+  if (d) stroke(() => x.strokeRect(d.x, d.y, d.w, d.h));
+}
+function renderBlur() {
+  const n = blur.boxes.length;
+  $('blurCount').textContent = n === 1 ? '1 area' : n + ' areas';
+  $('blurApply').disabled = $('blurRemove').disabled = !n;
+  if (blur.frame) return;
+  blur.frame = requestAnimationFrame(() => { blur.frame = 0; if (blur.source) paintBlur($('blurCanvas'), true); });
+}
+function openBlur() {
+  if (!ytSource()) return;
+  Object.assign(blur, { source: ytSource(), boxes: [], start: null, draft: null });
+  $('blurDialog').showModal();
+  paintBlur($('blurCanvas'), true);
+  renderBlur();
+}
+function disposeBlur() {
+  Object.assign(blur, { source: null, boxes: [], start: null, draft: null });
+  release($('blurCanvas'));
+}
+function closeBlur() { if ($('blurDialog').open) $('blurDialog').close(); disposeBlur(); }
+
+// Pointer position in image pixels, kept inside the image
+function blurPoint(e) {
+  const c = $('blurCanvas'), r = c.getBoundingClientRect();
+  const clamp = (v, max) => Math.min(max, Math.max(0, Math.round(v)));
+  return { x: clamp((e.clientX - r.left) * c.width / r.width, c.width), y: clamp((e.clientY - r.top) * c.height / r.height, c.height) };
+}
+const boxBetween = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+
+$('blurCanvas').onpointerdown = e => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  e.preventDefault();
+  $('blurCanvas').setPointerCapture(e.pointerId);
+  blur.start = blurPoint(e);
+};
+$('blurCanvas').onpointermove = e => {
+  if (!blur.start || !e.isPrimary) return;
+  blur.draft = boxBetween(blur.start, blurPoint(e));
+  renderBlur();
+};
+$('blurCanvas').onpointerup = e => {
+  if (!blur.start || !e.isPrimary) return;
+  const p = blurPoint(e), box = boxBetween(blur.start, p), c = $('blurCanvas');
+  const min = 6 * c.width / c.getBoundingClientRect().width; // smaller than 6 screen px counts as a tap
+  if (box.w >= min && box.h >= min) blur.boxes.push(box);
+  else if (box.w < min && box.h < min) {
+    const i = blur.boxes.findLastIndex(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    if (i >= 0) blur.boxes.splice(i, 1);
+  }
+  blur.start = blur.draft = null;
+  renderBlur();
+};
+$('blurCanvas').onpointercancel = () => { blur.start = blur.draft = null; renderBlur(); };
+
+$('ytBlur').onclick = openBlur;
+$('blurStrength').oninput = renderBlur;
+$('blurRemove').onclick = () => { blur.boxes.pop(); renderBlur(); };
+$('blurCancel').onclick = closeBlur;
+$('blurDialog').addEventListener('cancel', e => { e.preventDefault(); closeBlur(); }); // Esc key
+$('blurDialog').addEventListener('close', () => { if (!$('blurDialog').open) disposeBlur(); });
+$('blurApply').onclick = () => {
+  if (!blur.source || !blur.boxes.length) return;
+  const out = makeCanvas(1, 1);
+  paintBlur(out, false);
+  closeBlur();
+  pushEdit(out);
+  toast('Blur applied');
 };
 $('copyUrl').onclick = () => copyText($('thumbUrl').textContent, $('thumbUrl'));
 $('copyInput').onclick = () => copyText($('ytInput').value.trim(), $('ytInput'));
@@ -893,165 +936,15 @@ function shareUrl() {
 $('xCopy').onclick = () => { const u = shareUrl(); if (u) copyText(u); };
 $('xShare').onclick = () => { const u = shareUrl(); if (u) window.open(u, '_blank', 'noopener,width=600,height=500'); };
 
-/* ================= PIN STUDIO ================= */
-const PIN_DEFAULTS = { ratio: '1:1', fit: 'contain', inset: 0, bg: '#ffffff', res: 'original', fmt: 'image/png' };
-const pin = { source: null, cropped: null, name: 'pin', loadSeq: 0, abort: null, frame: 0, ...PIN_DEFAULTS };
-const pinSource = () => pin.cropped || pin.source;
-const pinStatus = (msg, isError) => { $('pinStatus').textContent = msg; $('pinStatus').classList.toggle('err', !!isError); };
-
-function pinOptions() {
-  return { ...frameSize(pinSource(), pin.ratio, pin.res === 'original' ? 0 : Number(pin.res)), bg: pin.bg, inset: pin.inset, fit: pin.fit };
-}
-// Coalesces rapid slider/colour events into one redraw per frame
-function renderPin() {
-  if (pin.frame) return;
-  pin.frame = requestAnimationFrame(() => {
-    pin.frame = 0;
-    const src = pinSource(), has = !!src;
-    $('drop').hidden = has;
-    for (const id of ['pinCanvas', 'pinBadge', 'pinTools']) $(id).hidden = !has;
-    $('pinDownload').disabled = $('pinCopy').disabled = !has;
-    $('pinUncrop').hidden = !pin.cropped;
-    if (!has) return release($('pinCanvas'));
-    const o = pinOptions();
-    drawFrame($('pinCanvas'), src, { ...o, ...previewSize(o) });
-    $('pinBadge').textContent = `${pin.ratio} · ${o.w} × ${o.h} px`;
-  });
-}
-function syncControls() {
-  setRadio('ratio', pin.ratio); setRadio('fit', pin.fit);
-  $('inset').value = pin.inset; $('insetOut').textContent = pin.inset + '%';
-  $('res').value = pin.res; $('fmt').value = pin.fmt;
-  if (pin.bg !== 'blur') $('bgColor').value = pin.bg;
-  document.querySelectorAll('[data-bg]').forEach(b => {
-    const on = b.dataset.bg === pin.bg;
-    b.setAttribute('aria-pressed', on);
-    if (b.dataset.bg === 'blur') b.classList.toggle('primary', on);
-  });
-}
-
-function beginLoad() {
-  pin.abort?.abort();
-  pin.abort = new AbortController();
-  $('urlLoad').disabled = false;
-  return ++pin.loadSeq;
-}
-function releasePinImages() {
-  release(pin.cropped);
-  if (pin.source instanceof HTMLCanvasElement) release(pin.source);
-  pin.source = pin.cropped = null;
-}
-async function loadPinBlob(blob, name, seq = beginLoad()) {
-  let img;
-  try { img = await decode(blob); }
-  catch { if (seq === pin.loadSeq) pinStatus('Could not read that image.', true); return false; }
-  if (seq !== pin.loadSeq) return false;
-  let source = img;
-  const { w, h } = sizeOf(img);
-  const k = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / (w * h)));
-  if (k < 1) { // shrink huge photos once instead of holding the full bitmap
-    source = makeCanvas(w * k, h * k);
-    source.getContext('2d').drawImage(img, 0, 0, source.width, source.height);
-  }
-  releasePinImages();
-  pin.source = source; pin.name = name || 'pin';
-  pinStatus(k < 1 ? 'Very large image: scaled down to keep the browser stable.' : '');
-  renderPin();
-  return true;
-}
-function loadPinFile(file) {
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return toast('Please choose a PNG, JPG, WEBP or GIF image');
-  $('pinUrl').value = '';
-  loadPinBlob(file, file.name.replace(/\.[^.]+$/, ''));
-}
-async function loadPinUrl() {
-  const raw = $('pinUrl').value.trim();
-  if (!raw) return;
-  if (/^blob:/i.test(raw)) return pinStatus('A “blob:” link only works inside the page that made it. Use “Copy image” there, then paste here.', true);
-  let url;
-  try { url = new URL(raw.startsWith('//') ? 'https:' + raw : raw); } catch {}
-  if (!url || !(/^https?:$/.test(url.protocol) || /^data:image\//i.test(raw))) return pinStatus('That is not an image address.', true);
-  const seq = beginLoad(), { signal } = pin.abort;
-  $('urlLoad').disabled = true; pinStatus('Loading image…');
-  try {
-    const blob = await fetchImage(url.href, signal);
-    if (seq !== pin.loadSeq) return;
-    const last = url.protocol === 'data:' ? '' : url.pathname.split('/').pop().replace(/\.[^.]+$/, '');
-    await loadPinBlob(blob, last, seq);
-  } catch {
-    if (seq !== pin.loadSeq) return;
-    pinStatus('Could not load that image. Check it is an image address (not a page link), or upload the file.', true);
-  }
-  $('urlLoad').disabled = false;
-}
-
-$('pinUrl').onfocus = () => $('pinUrl').select();
-$('urlForm').onsubmit = e => { e.preventDefault(); loadPinUrl(); };
-$('pinUrl').addEventListener('paste', e => { if (!clipboardImage(e)) setTimeout(loadPinUrl, 0); });
-const pick = () => $('file').click();
-$('drop').onclick = $('pinReplace').onclick = pick;
-$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
-$('file').onchange = () => { const f = $('file').files[0]; if (f) loadPinFile(f); $('file').value = ''; };
-
-function clipboardImage(e) {
-  const item = [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
-  return item?.getAsFile() || null;
-}
-document.addEventListener('paste', e => {
-  if (view !== 'pin' || $('cropDialog').open) return;
-  const f = clipboardImage(e);
-  if (f) { e.preventDefault(); loadPinFile(f); }
-});
-
-// Dropping a file anywhere loads it, instead of the browser navigating away
-const hasFiles = e => e.dataTransfer?.types.includes('Files');
-window.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); document.body.classList.add('dragging'); } });
-window.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
-window.addEventListener('drop', e => {
-  document.body.classList.remove('dragging');
-  if (!hasFiles(e)) return;
-  e.preventDefault();
-  const f = e.dataTransfer.files[0];
-  if (f && !$('cropDialog').open) { showView('pin'); loadPinFile(f); }
-});
-
-document.querySelectorAll('input[name=ratio],input[name=fit]').forEach(r => r.onchange = () => { pin[r.name] = r.value; renderPin(); });
-$('inset').oninput = () => { pin.inset = Number($('inset').value); $('insetOut').textContent = pin.inset + '%'; renderPin(); };
-document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { pin.bg = b.dataset.bg; syncControls(); renderPin(); });
-$('bgColor').oninput = () => { pin.bg = $('bgColor').value; syncControls(); renderPin(); };
-$('res').onchange = () => { pin.res = $('res').value; renderPin(); };
-$('fmt').onchange = () => { pin.fmt = $('fmt').value; };
-
-$('pinDownload').onclick = async () => {
-  if (!pinSource()) return;
-  try {
-    const blob = await exportFrame(pinSource(), pinOptions(), pin.fmt);
-    saveBlob(blob, fileName(`${pin.name}_${pin.ratio.replace(':', 'x')}`, extOf(blob.type)));
-  } catch { toast('Export failed. Try a smaller resolution.'); }
-};
-$('pinCopy').onclick = () => pinSource() && copyImage(() => exportFrame(pinSource(), pinOptions(), 'image/png'));
-$('pinCrop').onclick = () => pinSource() && openCrop(pinSource(), out => { release(pin.cropped); pin.cropped = out; renderPin(); });
-$('pinUncrop').onclick = () => { release(pin.cropped); pin.cropped = null; renderPin(); };
-
-function resetPin() {
-  beginLoad();
-  releasePinImages();
-  Object.assign(pin, PIN_DEFAULTS, { name: 'pin' });
-  $('pinUrl').value = ''; pinStatus('');
-  syncControls(); renderPin();
-}
-$('pinReset').onclick = () => { resetPin(); toast('Pin Studio reset'); };
-
 $('clearAll').onclick = () => {
-  closeCrop(); cancelTitleLookup(); disposeVideo(); resetPin();
+  closeCrop(); closeBlur(); cancelTitleLookup(); disposeVideo();
   $('ytForm').reset(); ytStatus('');
   $('xUrl').value = $('xText').value = ''; $('xVia').checked = true; countPost();
-  setRadio('ytf', '1:1-white'); $('trimToggle').checked = true;
+  setRadio('ytf', '1:1-white'); $('trimToggle').checked = true; $('blurStrength').value = 6;
   toast('Everything cleared');
 };
 
-syncControls(); renderPin(); countPost();
-showView(location.hash.slice(1));
+countPost();
 </script>
 </body>
 </html>
