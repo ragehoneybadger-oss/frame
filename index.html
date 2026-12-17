@@ -240,7 +240,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   <p class="muted" style="margin:0 0 10px">Drag a box over each piece of text. Add as many as you need. Tap a box to remove it.</p>
   <div class="blurbox"><canvas id="blurCanvas" aria-label="Drag to mark areas to blur"></canvas></div>
   <label class="label" for="blurStrength" style="margin:12px 0 2px">Blur strength</label>
-  <input type="range" id="blurStrength" min="1" max="10" value="6">
+  <input type="range" id="blurStrength" min="1" max="10" value="1">
   <div class="row wrap" style="justify-content:flex-end;margin-top:12px">
     <button class="btn" id="blurRemove" style="margin-right:auto">Remove last box</button>
     <button class="btn" id="blurCancel">Cancel</button><button class="btn primary" id="blurApply">Apply blur</button>
@@ -940,7 +940,7 @@ $('clearAll').onclick = () => {
   closeCrop(); closeBlur(); cancelTitleLookup(); disposeVideo();
   $('ytForm').reset(); ytStatus('');
   $('xUrl').value = $('xText').value = ''; $('xVia').checked = true; countPost();
-  setRadio('ytf', '1:1-white'); $('trimToggle').checked = true; $('blurStrength').value = 6;
+  setRadio('ytf', '1:1-white'); $('trimToggle').checked = true; $('blurStrength').value = 1;
   toast('Everything cleared');
 };
 
