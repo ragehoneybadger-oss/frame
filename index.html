@@ -107,7 +107,7 @@ textarea.field{resize:vertical;min-height:84px}
 .thumb-actions{gap:6px;margin-top:14px}
 .thumb-actions .btn{padding:7px 11px;font-size:13px;gap:5px}
 .thumb-actions svg.i{width:16px;height:16px}
-#ytTranslateImg[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+#ytTranslateImg[aria-pressed="true"],#pinTranslateImg[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .thumb-tr{margin-top:12px;background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
 .thumb-tr-item{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 .thumb-tr-item:last-child{padding-bottom:0;border-bottom:0}
@@ -282,10 +282,13 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
       </div>
       <div class="row wrap" id="pinTools" hidden>
         <button class="btn" id="pinReplace">Replace image</button>
+        <button class="btn" id="pinOpenImg" title="Open image in new tab"><svg class="i"><use href="#i-open"/></svg>Open</button>
         <button class="btn" id="pinCrop"><svg class="i"><use href="#i-crop"/></svg>Crop</button>
         <button class="btn" id="pinBlur"><svg class="i"><use href="#i-blur"/></svg>Blur text</button>
+        <button class="btn" id="pinTranslateImg" aria-pressed="false" title="Translate text in image"><svg class="i"><use href="#i-translate"/></svg><span>Translate</span></button>
         <button class="btn" id="pinUncrop" hidden>Undo last edit</button>
       </div>
+      <div class="thumb-tr" id="pinThumbTr" hidden style="margin-top:0"></div>
     </div>
 
     <aside class="card">
@@ -651,21 +654,22 @@ function ytStatus(msg, isError) {
   $('ytStatus').classList.toggle('err', !!isError);
 }
 
-function setTranslateImgBtn(label, active = false, disabled = false) {
-  const btn = $('ytTranslateImg');
+function setTranslateBtn(btnId, label, active = false, disabled = false) {
+  const btn = $(btnId);
   btn.querySelector('span').textContent = label;
   btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   btn.disabled = disabled;
 }
 
-function clearThumbOverlay() {
-  yt.ocrSeq++;
-  release(yt.overlay.canvas);
-  yt.overlay = { active: false, canvas: null, items: [] };
-  setTranslateImgBtn('Translate', false, false);
-  $('ytThumbTr').hidden = true;
-  $('ytThumbTr').replaceChildren();
+function clearOverlay(state, btnId, listId) {
+  state.ocrSeq++;
+  release(state.overlay.canvas);
+  state.overlay = { active: false, canvas: null, items: [] };
+  setTranslateBtn(btnId, 'Translate', false, false);
+  $(listId).hidden = true;
+  $(listId).replaceChildren();
 }
+const clearThumbOverlay = () => clearOverlay(yt, 'ytTranslateImg', 'ytThumbTr');
 
 function disposeVideo() {
   yt.abort?.abort();
@@ -809,12 +813,11 @@ $('ytDownload').onclick = async () => {
   } catch { toast('Export failed'); }
 };
 $('ytCopyImg').onclick = () => ytActiveSource() && copyImage(() => ytExport('image/png'));
-$('ytOpenImg').onclick = async () => {
-  if (!ytActiveSource()) return;
+async function openImageBlob(makeBlob) {
   const win = window.open('', '_blank');
   if (win) win.opener = null;
   try {
-    const url = URL.createObjectURL(await ytExport('image/png'));
+    const url = URL.createObjectURL(await makeBlob());
     if (win) {
       win.location.href = url;
     } else {
@@ -828,7 +831,8 @@ $('ytOpenImg').onclick = async () => {
     win?.close();
     toast('Could not open image');
   }
-};
+}
+$('ytOpenImg').onclick = () => ytActiveSource() && openImageBlob(() => ytExport('image/png'));
 $('ytCrop').onclick = () => ytSource() && openCrop(ytSource(), pushEdit);
 $('ytUncrop').onclick = () => { clearThumbOverlay(); release(yt.edits.pop()); $('ytUncrop').hidden = !yt.edits.length; renderYt(); };
 $('ytToPin').onclick = async () => {
@@ -1218,8 +1222,8 @@ function drawTranslatedOverlay(src, items) {
   return c;
 }
 
-function renderThumbTrList(items) {
-  const box = $('ytThumbTr');
+function renderThumbTrList(boxId, items) {
+  const box = $(boxId);
   box.replaceChildren();
   for (const it of items) {
     const row = document.createElement('div');
@@ -1236,68 +1240,74 @@ function renderThumbTrList(items) {
   box.hidden = !items.length;
 }
 
-$('ytTranslateImg').onclick = async () => {
-  const src = ytSource();
-  if (!src) return;
-  if (yt.overlay.active) {
-    yt.overlay.active = false;
-    setTranslateImgBtn('Translate', false, false);
-    $('ytThumbTr').hidden = true;
-    renderYt();
-    return;
-  }
-  if (yt.overlay.canvas) {
-    yt.overlay.active = true;
-    setTranslateImgBtn('Original', true, false);
-    $('ytThumbTr').hidden = !yt.overlay.items.length;
-    renderYt();
-    return;
-  }
-
-  const seq = ++yt.ocrSeq, signal = yt.abort?.signal;
-  setTranslateImgBtn('Loading…', false, true);
-  ocrStatusCb = msg => { if (seq === yt.ocrSeq) setTranslateImgBtn(msg, false, true); };
-  try {
-    const lines = await extractThumbnailLines(src);
-    if (seq !== yt.ocrSeq || signal?.aborted) return;
-    if (!lines.length) {
-      setTranslateImgBtn('Translate', false, false);
-      toast('No readable text found in thumbnail');
+function bindImageTranslate({ state, getSource, btnId, listId, render, noun }) {
+  $(btnId).onclick = async () => {
+    const src = getSource();
+    if (!src) return;
+    if (state.overlay.active) {
+      state.overlay.active = false;
+      setTranslateBtn(btnId, 'Translate', false, false);
+      $(listId).hidden = true;
+      render();
+      return;
+    }
+    if (state.overlay.canvas) {
+      state.overlay.active = true;
+      setTranslateBtn(btnId, 'Original', true, false);
+      $(listId).hidden = !state.overlay.items.length;
+      render();
       return;
     }
 
-    setTranslateImgBtn('Translating…', false, true);
-    const joined = lines.map(l => l.text).join('\n');
-    const translatedAll = await translate(joined, signal);
-    if (seq !== yt.ocrSeq || signal?.aborted) return;
-
-    const split = translatedAll.split('\n').map(s => s.trim());
-    let pairs;
-    if (split.length === lines.length) {
-      pairs = lines.map((l, i) => ({ bbox: l.bbox, original: l.text, translated: split[i] || l.text }));
-    } else {
-      pairs = [];
-      for (const l of lines) {
-        const t = (await translate(l.text, signal)).trim();
-        if (seq !== yt.ocrSeq || signal?.aborted) return;
-        pairs.push({ bbox: l.bbox, original: l.text, translated: t || l.text });
+    const seq = ++state.ocrSeq, signal = state.abort?.signal;
+    setTranslateBtn(btnId, 'Loading…', false, true);
+    ocrStatusCb = msg => { if (seq === state.ocrSeq) setTranslateBtn(btnId, msg, false, true); };
+    try {
+      const lines = await extractThumbnailLines(src);
+      if (seq !== state.ocrSeq || signal?.aborted) return;
+      if (!lines.length) {
+        setTranslateBtn(btnId, 'Translate', false, false);
+        toast(`No readable text found in ${noun}`);
+        return;
       }
-    }
 
-    yt.overlay.canvas = drawTranslatedOverlay(src, pairs);
-    yt.overlay.items = pairs;
-    yt.overlay.active = true;
-    setTranslateImgBtn('Original', true, false);
-    renderThumbTrList(pairs);
-    renderYt();
-  } catch {
-    if (seq !== yt.ocrSeq || signal?.aborted) return;
-    setTranslateImgBtn('Translate', false, false);
-    toast('Could not read or translate thumbnail text');
-  } finally {
-    if (seq === yt.ocrSeq) ocrStatusCb = null;
-  }
-};
+      setTranslateBtn(btnId, 'Translating…', false, true);
+      const joined = lines.map(l => l.text).join('\n');
+      const translatedAll = await translate(joined, signal);
+      if (seq !== state.ocrSeq || signal?.aborted) return;
+
+      const split = translatedAll.split('\n').map(s => s.trim());
+      let pairs;
+      if (split.length === lines.length) {
+        pairs = lines.map((l, i) => ({ bbox: l.bbox, original: l.text, translated: split[i] || l.text }));
+      } else {
+        pairs = [];
+        for (const l of lines) {
+          const t = (await translate(l.text, signal)).trim();
+          if (seq !== state.ocrSeq || signal?.aborted) return;
+          pairs.push({ bbox: l.bbox, original: l.text, translated: t || l.text });
+        }
+      }
+
+      state.overlay.canvas = drawTranslatedOverlay(src, pairs);
+      state.overlay.items = pairs;
+      state.overlay.active = true;
+      setTranslateBtn(btnId, 'Original', true, false);
+      renderThumbTrList(listId, pairs);
+      render();
+    } catch {
+      if (seq !== state.ocrSeq || signal?.aborted) return;
+      setTranslateBtn(btnId, 'Translate', false, false);
+      toast(`Could not read or translate ${noun} text`);
+    } finally {
+      if (seq === state.ocrSeq) ocrStatusCb = null;
+    }
+  };
+}
+
+bindImageTranslate({
+  state: yt, getSource: ytSource, btnId: 'ytTranslateImg', listId: 'ytThumbTr', render: renderYt, noun: 'thumbnail'
+});
 
 /* ---------- Share to X ---------- */
 let titleTimer, titleAbort;
@@ -1338,19 +1348,21 @@ $('xShare').onclick = () => { const u = shareUrl(); if (u) window.open(u, '_blan
 
 /* ================= PIN STUDIO ================= */
 const PIN_DEFAULTS = { ratio: '1:1', fit: 'contain', inset: 0, bg: '#ffffff', res: 'original', fmt: 'image/png' };
-const pin = { source: null, edits: [], name: 'pin', loadSeq: 0, abort: null, frame: 0, ...PIN_DEFAULTS };
+const pin = { source: null, edits: [], overlay: { active: false, canvas: null, items: [] }, name: 'pin', loadSeq: 0, ocrSeq: 0, abort: null, frame: 0, ...PIN_DEFAULTS };
 const pinSource = () => pin.edits[pin.edits.length - 1] || pin.source;
+const pinActiveSource = () => (pin.overlay.active && pin.overlay.canvas) ? pin.overlay.canvas : pinSource();
+const clearPinOverlay = () => clearOverlay(pin, 'pinTranslateImg', 'pinThumbTr');
 const pinStatus = (msg, isError) => { $('pinStatus').textContent = msg; $('pinStatus').classList.toggle('err', !!isError); };
 
 function pinOptions() {
-  return { ...frameSize(pinSource(), pin.ratio, pin.res === 'original' ? 0 : Number(pin.res)), bg: pin.bg, inset: pin.inset, fit: pin.fit };
+  return { ...frameSize(pinActiveSource(), pin.ratio, pin.res === 'original' ? 0 : Number(pin.res)), bg: pin.bg, inset: pin.inset, fit: pin.fit };
 }
 // Coalesces rapid slider/colour events into one redraw per frame
 function renderPin() {
   if (pin.frame) return;
   pin.frame = requestAnimationFrame(() => {
     pin.frame = 0;
-    const src = pinSource(), has = !!src;
+    const src = pinActiveSource(), has = !!src;
     $('drop').hidden = has;
     for (const id of ['pinCanvas', 'pinBadge', 'pinTools']) $(id).hidden = !has;
     $('pinDownload').disabled = $('pinCopy').disabled = !has;
@@ -1380,6 +1392,7 @@ function beginLoad() {
   return ++pin.loadSeq;
 }
 function releasePinImages() {
+  clearPinOverlay();
   pin.edits.forEach(release); pin.edits.length = 0;
   if (pin.source instanceof HTMLCanvasElement) release(pin.source);
   pin.source = null;
@@ -1466,17 +1479,21 @@ $('res').onchange = () => { pin.res = $('res').value; renderPin(); };
 $('fmt').onchange = () => { pin.fmt = $('fmt').value; };
 
 $('pinDownload').onclick = async () => {
-  if (!pinSource()) return;
+  if (!pinActiveSource()) return;
   try {
-    const blob = await exportFrame(pinSource(), pinOptions(), pin.fmt);
+    const blob = await exportFrame(pinActiveSource(), pinOptions(), pin.fmt);
     saveBlob(blob, fileName(`${pin.name}_${pin.ratio.replace(':', 'x')}`, extOf(blob.type)));
   } catch { toast('Export failed. Try a smaller resolution.'); }
 };
-$('pinCopy').onclick = () => pinSource() && copyImage(() => exportFrame(pinSource(), pinOptions(), 'image/png'));
-const pushPin = out => { pin.edits.push(out); renderPin(); };
+$('pinCopy').onclick = () => pinActiveSource() && copyImage(() => exportFrame(pinActiveSource(), pinOptions(), 'image/png'));
+$('pinOpenImg').onclick = () => pinActiveSource() && openImageBlob(() => exportFrame(pinActiveSource(), pinOptions(), 'image/png'));
+const pushPin = out => { clearPinOverlay(); pin.edits.push(out); renderPin(); };
 $('pinCrop').onclick = () => pinSource() && openCrop(pinSource(), pushPin);
 $('pinBlur').onclick = () => pinSource() && openBlur(pinSource(), pushPin);
-$('pinUncrop').onclick = () => { release(pin.edits.pop()); renderPin(); };
+$('pinUncrop').onclick = () => { clearPinOverlay(); release(pin.edits.pop()); renderPin(); };
+bindImageTranslate({
+  state: pin, getSource: pinSource, btnId: 'pinTranslateImg', listId: 'pinThumbTr', render: renderPin, noun: 'image'
+});
 
 function resetPin() {
   beginLoad();
