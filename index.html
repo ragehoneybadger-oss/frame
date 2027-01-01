@@ -109,8 +109,11 @@ textarea.field{resize:vertical;min-height:84px}
 .thumb-actions svg.i{width:16px;height:16px}
 #ytTranslateImg[aria-pressed="true"],#pinTranslateImg[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .thumb-tr{margin-top:12px;background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
-.thumb-tr-item{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.thumb-tr-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 .thumb-tr-item:last-child{padding-bottom:0;border-bottom:0}
+.thumb-tr-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.thumb-tr-del{border:1px solid transparent;background:none;color:var(--muted);border-radius:8px;width:26px;height:26px;flex:none;display:grid;place-items:center;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.thumb-tr-del:hover{background:var(--surface);border-color:var(--border);color:var(--accent)}
 .thumb-tr-en{font-weight:600;color:var(--text)}
 .thumb-tr-orig{font-size:12px;color:var(--muted)}
 .url{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--soft);border-radius:12px;padding:11px 12px;font:12px ui-monospace,Menlo,Consolas,monospace}
@@ -1136,7 +1139,11 @@ async function extractThumbnailLines(src) {
     out.push({ text, bbox: { x0, y0, x1, y1, w: bw, h: bh } });
   }
 
-  out.sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
+  out.sort((a, b) => {
+    const cyA = a.bbox.y0 + a.bbox.h / 2, cyB = b.bbox.y0 + b.bbox.h / 2;
+    if (Math.abs(cyA - cyB) < Math.min(a.bbox.h, b.bbox.h) * 0.5) return a.bbox.x0 - b.bbox.x0;
+    return a.bbox.y0 - b.bbox.y0;
+  });
   return out;
 }
 
@@ -1173,74 +1180,178 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function boxesOverlap(a, b, gap) {
+  return a.bx < b.bx + b.boxW + gap && a.bx + a.boxW + gap > b.bx &&
+         a.by < b.by + b.boxH + gap && a.by + a.boxH + gap > b.by;
+}
+
+function layoutOverlayBoxes(ctx, w, h, items, scale) {
+  const padMargin = 4;
+  const gap = Math.max(3, Math.round(Math.min(w, h) * 0.005 * scale));
+  const minFont = Math.max(8, Math.round(Math.min(w, h) * 0.011 * scale));
+
+  const boxes = items.map(item => {
+    const b = item.bbox;
+    const maxBoxW = Math.min(w - padMargin * 2, Math.max(b.w + 12, w * 0.36 * scale));
+    const maxBoxH = Math.min(h - padMargin * 2, Math.max(b.h + 12, h * 0.22 * scale));
+    let fontSize = Math.max(minFont, Math.min(44, Math.round(b.h * 0.6 * scale)));
+    let lines = [], lineH = 0, textW = 0, padX = 0, padY = 0;
+
+    while (true) {
+      ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+      padX = Math.max(5, Math.round(fontSize * 0.45));
+      padY = Math.max(3, Math.round(fontSize * 0.28));
+      lines = wrapTextLines(ctx, item.translated, Math.max(20, maxBoxW - padX * 2));
+      lineH = Math.round(fontSize * 1.22);
+      textW = Math.max(...lines.map(l => ctx.measureText(l).width), 0);
+      const fitsH = lines.length * lineH + padY * 2 <= maxBoxH;
+      const fitsW = textW + padX * 2 <= maxBoxW;
+      if ((fitsH && fitsW) || fontSize <= minFont) break;
+      fontSize = Math.max(minFont, fontSize - (fontSize > 18 ? 2 : 1));
+    }
+
+    const boxW = Math.min(w - padMargin * 2, Math.max(Math.min(b.w, maxBoxW), textW + padX * 2));
+    const boxH = Math.min(h - padMargin * 2, Math.max(b.h * Math.min(1, scale), lines.length * lineH + padY * 2));
+    const origCx = b.x0 + b.w / 2, origCy = b.y0 + b.h / 2;
+    const bx = Math.max(padMargin, Math.min(w - boxW - padMargin, origCx - boxW / 2));
+    const by = Math.max(padMargin, Math.min(h - boxH - padMargin, origCy - boxH / 2));
+    return { item, bx, by, boxW, boxH, lines, fontSize, lineH, padX, origCx, origCy };
+  });
+
+  // Iteratively push overlapping boxes apart while keeping them inside the canvas
+  let hasOverlap = false;
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i];
+      for (let j = 0; j < i; j++) {
+        const b = boxes[j];
+        if (!boxesOverlap(a, b, gap)) continue;
+        const candidates = [];
+        const downY = b.by + b.boxH + gap;
+        if (downY + a.boxH <= h - padMargin) candidates.push({ bx: a.bx, by: downY, d: Math.abs(downY - a.by) });
+        const rightX = b.bx + b.boxW + gap;
+        if (rightX + a.boxW <= w - padMargin) candidates.push({ bx: rightX, by: a.by, d: Math.abs(rightX - a.bx) * 1.15 });
+        const leftX = b.bx - a.boxW - gap;
+        if (leftX >= padMargin) candidates.push({ bx: leftX, by: a.by, d: Math.abs(leftX - a.bx) * 1.15 });
+        const upY = b.by - a.boxH - gap;
+        if (upY >= padMargin) candidates.push({ bx: a.bx, by: upY, d: Math.abs(upY - a.by) * 1.25 });
+
+        if (candidates.length) {
+          candidates.sort((u, v) => u.d - v.d);
+          a.bx = candidates[0].bx;
+          a.by = candidates[0].by;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  let overlapCount = 0;
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (boxesOverlap(boxes[i], boxes[j], 1)) { overlapCount++; hasOverlap = true; }
+    }
+  }
+  return { boxes, hasOverlap, overlapCount };
+}
+
 function drawTranslatedOverlay(src, items) {
   const { w, h } = sizeOf(src);
   const c = makeCanvas(w, h), ctx = c.getContext('2d');
   ctx.drawImage(src, 0, 0, w, h);
-  const minFont = Math.max(13, Math.round(h * 0.025));
 
-  for (const item of items) {
-    const b = item.bbox;
-    const maxBoxW = Math.min(w - 16, Math.max(b.w + 24, w * 0.34));
-    let fontSize = Math.max(minFont, Math.min(44, Math.round(b.h * 0.56)));
-    let lines = [], lineH = 0, textW = 0;
+  let best = null;
+  for (const scale of [1, 0.85, 0.72, 0.6, 0.5]) {
+    const attempt = layoutOverlayBoxes(ctx, w, h, items, scale);
+    if (!best || attempt.overlapCount < best.overlapCount) best = attempt;
+    if (!attempt.hasOverlap) { best = attempt; break; }
+  }
+  const boxes = best?.boxes || [];
 
-    while (fontSize >= 11) {
-      ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-      lines = wrapTextLines(ctx, item.translated, maxBoxW - 16);
-      lineH = Math.round(fontSize * 1.24);
-      textW = Math.max(...lines.map(l => ctx.measureText(l).width), 0);
-      if (lines.length * lineH <= Math.max(b.h + 24, h * 0.22) || fontSize <= 12) break;
-      fontSize -= 2;
+  // Subtle leader lines when a box shifted noticeably from its original text
+  ctx.save();
+  ctx.lineWidth = Math.max(1, Math.round(w / 600));
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  for (const box of boxes) {
+    const ncx = box.bx + box.boxW / 2, ncy = box.by + box.boxH / 2;
+    if (Math.hypot(ncx - box.origCx, ncy - box.origCy) > Math.max(box.item.bbox.w, box.item.bbox.h) * 0.55) {
+      ctx.beginPath();
+      ctx.moveTo(box.origCx, box.origCy);
+      ctx.lineTo(ncx, ncy);
+      ctx.stroke();
     }
+  }
+  ctx.restore();
 
-    const padX = Math.max(8, Math.round(fontSize * 0.5));
-    const padY = Math.max(5, Math.round(fontSize * 0.32));
-    const boxW = Math.min(w - 8, Math.max(b.w, textW + padX * 2));
-    const boxH = Math.min(h - 8, Math.max(b.h, lines.length * lineH + padY * 2));
-    const cx = b.x0 + b.w / 2, cy = b.y0 + b.h / 2;
-    const bx = Math.max(4, Math.min(w - boxW - 4, cx - boxW / 2));
-    const by = Math.max(4, Math.min(h - boxH - 4, cy - boxH / 2));
-
+  for (const box of boxes) {
+    const { bx, by, boxW, boxH, lines, fontSize, lineH, padX } = box;
     ctx.save();
     drawRoundedRect(ctx, bx, by, boxW, boxH, Math.min(10, Math.round(fontSize * 0.45)));
-    ctx.fillStyle = 'rgba(16, 24, 40, 0.88)';
+    ctx.fillStyle = 'rgba(16, 24, 40, 0.9)';
     ctx.fill();
     ctx.lineWidth = Math.max(1, Math.round(w / 700));
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
     ctx.stroke();
 
+    ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const startY = by + boxH / 2 - ((lines.length - 1) * lineH) / 2;
     for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], bx + boxW / 2, startY + i * lineH, boxW - padX);
+      ctx.fillText(lines[i], bx + boxW / 2, startY + i * lineH, boxW - padX * 2);
     }
     ctx.restore();
   }
   return c;
 }
 
-function renderThumbTrList(boxId, items) {
+function renderThumbTrList(boxId, items, onRemove) {
   const box = $(boxId);
   box.replaceChildren();
-  for (const it of items) {
+  items.forEach((it, idx) => {
     const row = document.createElement('div');
     row.className = 'thumb-tr-item';
+    const textWrap = document.createElement('div');
+    textWrap.className = 'thumb-tr-text';
     const en = document.createElement('span');
     en.className = 'thumb-tr-en';
     en.textContent = it.translated;
     const orig = document.createElement('span');
     orig.className = 'thumb-tr-orig';
     orig.textContent = it.original;
-    row.append(en, orig);
+    textWrap.append(en, orig);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'thumb-tr-del';
+    del.textContent = '×';
+    del.title = 'Remove this translation';
+    del.setAttribute('aria-label', `Remove translation: ${it.translated}`);
+    del.onclick = () => onRemove?.(idx);
+    row.append(textWrap, del);
     box.append(row);
-  }
+  });
   box.hidden = !items.length;
 }
 
 function bindImageTranslate({ state, getSource, btnId, listId, render, noun }) {
+  const removeItem = idx => {
+    const src = getSource();
+    if (!src || idx < 0 || idx >= state.overlay.items.length) return;
+    state.overlay.items.splice(idx, 1);
+    release(state.overlay.canvas);
+    if (!state.overlay.items.length) {
+      clearOverlay(state, btnId, listId);
+      render();
+      return;
+    }
+    state.overlay.canvas = drawTranslatedOverlay(src, state.overlay.items);
+    renderThumbTrList(listId, state.overlay.items, removeItem);
+    render();
+  };
+
   $(btnId).onclick = async () => {
     const src = getSource();
     if (!src) return;
@@ -1293,7 +1404,7 @@ function bindImageTranslate({ state, getSource, btnId, listId, render, noun }) {
       state.overlay.items = pairs;
       state.overlay.active = true;
       setTranslateBtn(btnId, 'Original', true, false);
-      renderThumbTrList(listId, pairs);
+      renderThumbTrList(listId, pairs, removeItem);
       render();
     } catch {
       if (seq !== state.ocrSeq || signal?.aborted) return;
