@@ -851,48 +851,83 @@ $('ytToPin').onclick = async () => {
 /* ---------- Blur text ---------- */
 const blur = { source: null, done: null, boxes: [], start: null, draft: null, frame: 0 };
 
-// Smears the lettering inside a box and fades out past its edges, so no rectangle shows
+// Smears the lettering inside a box with a smooth feather and matching photo grain so it blends naturally
 function blurRegion(ctx, src, box, strength) {
   const size = sizeOf(src);
-  const sigma = Math.max(2, Math.min(box.w, box.h) * (0.12 + strength * 0.022));
-  const fade = sigma * 1.5, pad = fade + sigma * 2;
+  const sigma = Math.max(2.5, Math.min(box.w, box.h) * (0.12 + strength * 0.024));
+  const fade = Math.max(10, sigma * 1.8), pad = Math.ceil(fade + sigma * 1.5);
   const x = Math.max(0, Math.floor(box.x - pad)), y = Math.max(0, Math.floor(box.y - pad));
   const w = Math.min(size.w, Math.ceil(box.x + box.w + pad)) - x;
   const h = Math.min(size.h, Math.ceil(box.y + box.h + pad)) - y;
-  // Blurring a shrunken copy is fast; three box passes of radius 3 are close to a Gaussian of 3.46 px
-  const k = Math.min(1, 3.46 / sigma);
-  const small = makeCanvas(w * k, h * k), s = small.getContext('2d', { willReadFrequently: true });
+  if (w <= 0 || h <= 0) return;
+
+  // Estimate natural film/sensor grain from the unblurred outer ring around the box
+  const orig = ctx.getImageData(x, y, w, h).data;
+  let diffSum = 0, diffCount = 0;
+  const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 900)));
+  for (let j = 1; j < h - 1; j += step) {
+    const py = y + j;
+    for (let i = 1; i < w - 1; i += step) {
+      const px = x + i;
+      const d = Math.hypot(Math.max(box.x - px, 0, px - box.x - box.w), Math.max(box.y - py, 0, py - box.y - box.h));
+      if (d < fade * 0.45) continue;
+      const o = (j * w + i) * 4;
+      const lum0 = orig[o] * 0.3 + orig[o + 1] * 0.59 + orig[o + 2] * 0.11;
+      const lum1 = orig[o + 4] * 0.3 + orig[o + 5] * 0.59 + orig[o + 6] * 0.11;
+      diffSum += Math.abs(lum0 - lum1);
+      diffCount++;
+    }
+  }
+  const grainAmt = diffCount ? Math.min(9, Math.max(1.2, (diffSum / diffCount) * 0.55)) : 2;
+
+  // 3 box passes of radius 5 approximate a Gaussian of 5.48 px at higher resolution
+  const k = Math.min(1, 5.48 / sigma);
+  const small = makeCanvas(Math.max(8, Math.round(w * k)), Math.max(8, Math.round(h * k)));
+  const s = small.getContext('2d', { willReadFrequently: true });
+  s.imageSmoothingEnabled = true;
   s.imageSmoothingQuality = 'high';
   s.drawImage(src, x, y, w, h, 0, 0, small.width, small.height);
-  boxBlur(small, 3);
+  boxBlur(small, 5);
 
-  // Soft mask: solid over the whole box, fading to nothing around it
-  const mask = makeCanvas(small.width, small.height), m = mask.getContext('2d');
-  const alpha = m.createImageData(mask.width, mask.height);
-  const sx = w / mask.width, sy = h / mask.height, spare = Math.max(sx, sy);
-  for (let j = 0; j < mask.height; j++) for (let i = 0; i < mask.width; i++) {
-    const px = x + (i + 0.5) * sx, py = y + (j + 0.5) * sy;
-    const d = Math.hypot(Math.max(box.x - px, 0, px - box.x - box.w), Math.max(box.y - py, 0, py - box.y - box.h));
-    const t = Math.min(1, Math.max(0, (d - spare) / fade));
-    alpha.data[(j * mask.width + i) * 4 + 3] = 255 * (1 - t * t * (3 - 2 * t));
-  }
-  m.putImageData(alpha, 0, 0);
-
-  const layer = makeCanvas(w, h), l = layer.getContext('2d');
+  const layer = makeCanvas(w, h), l = layer.getContext('2d', { willReadFrequently: true });
+  l.imageSmoothingEnabled = true;
   l.imageSmoothingQuality = 'high';
   l.drawImage(small, 0, 0, w, h);
-  l.globalCompositeOperation = 'destination-in';
-  l.drawImage(mask, 0, 0, w, h);
+  release(small);
+
+  const img = l.getImageData(0, 0, w, h), d = img.data;
+  let seed = ((box.x * 73856093) ^ (box.y * 19349663) ^ (w * 83492791)) >>> 0 || 1;
+  for (let j = 0; j < h; j++) {
+    const py = y + j + 0.5;
+    const dy = Math.max(box.y - py, 0, py - (box.y + box.h));
+    for (let i = 0; i < w; i++) {
+      const px = x + i + 0.5;
+      const dx = Math.max(box.x - px, 0, px - (box.x + box.w));
+      const dist = Math.hypot(dx, dy);
+      const o = (j * w + i) * 4;
+      if (dist >= fade) { d[o + 3] = 0; continue; }
+      const t = dist / fade;
+      const alpha = Math.pow(0.5 * (1 + Math.cos(Math.PI * t)), 1.15);
+      // Fast xorshift32 PRNG for subtle monochrome photographic grain
+      seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+      const n = (((seed >>> 0) / 4294967295) - 0.5) * 2 * grainAmt * alpha;
+      d[o]     = Math.min(255, Math.max(0, d[o]     + n));
+      d[o + 1] = Math.min(255, Math.max(0, d[o + 1] + n));
+      d[o + 2] = Math.min(255, Math.max(0, d[o + 2] + n));
+      d[o + 3] = Math.round(alpha * 255);
+    }
+  }
+  l.putImageData(img, 0, 0);
   ctx.drawImage(layer, x, y);
-  [small, mask, layer].forEach(release);
+  release(layer);
 }
 
 function paintBlur(canvas, outlines) {
   const { w, h } = sizeOf(blur.source);
   canvas.width = w; canvas.height = h;
-  const x = canvas.getContext('2d'), strength = Number($('blurStrength').value);
+  const x = canvas.getContext('2d', { willReadFrequently: true }), strength = Number($('blurStrength').value);
   x.drawImage(blur.source, 0, 0);
-  for (const box of blur.boxes) blurRegion(x, blur.source, box, strength);
+  for (const box of blur.boxes) blurRegion(x, canvas, box, strength);
   if (!outlines) return;
   const line = Math.max(2, w / (canvas.clientWidth || w) * 1.5);
   const stroke = draw => {
